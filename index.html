@@ -3266,9 +3266,7 @@ function renderCart() {
   const rewardHtml =
     renderMysteryReward();
 
-  const grandTotal =
-    subtotal +
-    DELIVERY_CHARGE;
+  const grandTotal = subtotal + deliveryFee;
 
 
   items.innerHTML = `
