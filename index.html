@@ -1864,8 +1864,8 @@ body {
 
     <fieldset class="fulfillment-choice" aria-label="Order fulfillment">
       <legend>How would you like your order?</legend>
-      <label><input type="radio" name="fulfillment-type" value="delivery" checked onchange="setFulfillmentType('delivery')"> <span>Delivery</span><small id="fulfillment-fee-label">Delivery Fee ₹20</small></label>
-      <label><input type="radio" name="fulfillment-type" value="takeout" onchange="setFulfillmentType('takeout')"> <span>Takeout</span></label>
+      <label><input type="radio" name="fulfillment-type" value="delivery" checked onchange="setFulfillmentType('delivery')"> <span>Delivery</span><small>Delivery Fee ₹20</small></label>
+      <label><input type="radio" name="fulfillment-type" value="takeout" onchange="setFulfillmentType('takeout')"> <span>Takeout</span><small>Takeout Free</small></label>
     </fieldset>
 
    
@@ -3142,13 +3142,6 @@ function setFulfillmentType(type) {
   document.querySelectorAll('input[name="fulfillment-type"]').forEach(input => {
     input.checked = input.value === fulfillmentType;
   });
-
-  const fulfillmentFeeLabel = document.getElementById('fulfillment-fee-label');
-  if (fulfillmentFeeLabel) {
-    fulfillmentFeeLabel.textContent = fulfillmentType === 'delivery'
-      ? 'Delivery Fee ₹' + DELIVERY_CHARGE
-      : 'Delivery Free';
-  }
 
   renderCart();
 }
