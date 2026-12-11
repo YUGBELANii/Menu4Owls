@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <title>Your Cart | Owlz Corner</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
+  <style>
+    * { box-sizing:border-box; }
+    body { min-height:100vh; }
+    .cart-page { width:min(820px,calc(100% - 32px)); margin:42px auto 90px; }
+    .cart-page-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:26px; }
+    .cart-page-head h1 { margin:0; }
+    .back-menu { color:var(--accent); font-weight:800; text-decoration:none; }
+    .cart-card { padding:clamp(18px,4vw,30px); border:1px solid var(--border); border-radius:18px; background:var(--surface); }
+    .cart-empty { padding:44px 12px; text-align:center; color:var(--text-muted,var(--text)); }
+    .cart-empty a { display:inline-block; margin-top:12px; }
+    .cart-line { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:17px 0; border-bottom:1px solid var(--border); }
+    .cart-line-info { min-width:0; }
+    .cart-line-info strong { display:block; overflow-wrap:anywhere; }
+    .cart-line-info small { display:block; margin-top:5px; opacity:.7; }
+    .cart-actions { display:flex; align-items:center; gap:10px; }
+    .cart-actions button { width:36px; height:36px; border:1px solid var(--border); border-radius:50%; background:var(--surface-2); color:var(--text); font-size:20px; cursor:pointer; }
+    .cart-summary { margin-top:20px; }
+    .summary-row { display:flex; justify-content:space-between; gap:16px; padding:7px 0; }
+    .summary-total { margin-top:8px; padding-top:14px; border-top:1px solid var(--border); font-size:1.15rem; font-weight:900; }
+    .fulfillment-choice { display:grid; gap:12px; margin:24px 0; padding:18px; border:1px solid var(--border); border-radius:12px; }
+    .fulfillment-choice label { display:flex; align-items:center; gap:10px; }
+    .fulfillment-choice small { margin-left:auto; opacity:.7; }
+    .checkout-policy { margin:20px 0; line-height:1.6; font-size:.9rem; }
+    .checkout-policy input { margin-right:8px; }
+    .cart-warning { color:#e76f51; font-weight:700; }
+    .cart-footer-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:22px; }
+    .cart-footer-actions .btn { flex:1 1 220px; }
+    .btn-secondary { display:inline-flex; justify-content:center; align-items:center; padding:12px 18px; border:1px solid var(--border); border-radius:8px; color:var(--text); text-decoration:none; font-weight:800; }
+    @media(max-width:520px) { .cart-page { margin-top:24px; } .cart-page-head { align-items:flex-start; flex-direction:column; } .cart-line { align-items:flex-start; } .fulfillment-choice small { margin-left:auto; } }
+  </style>
+</head>
+<body>
+  <nav class="nav"><div class="nav-inner"><a href="index.html" class="brand">🦉 Owlz <span>Corner</span></a><a class="back-menu" href="index.html">← Back to menu</a></div></nav>
+  <main class="cart-page">
+    <header class="cart-page-head"><div><p class="eyebrow">Almost there</p><h1>Your Cart</h1><p id="cart-count-label">Your selected items</p></div></header>
+    <section class="cart-card" aria-label="Shopping cart">
+      <div id="cart-items" aria-live="polite"></div>
+      <div id="cart-checkout" hidden>
+        <fieldset class="fulfillment-choice">
+          <legend>How would you like your order?</legend>
+          <label><input type="radio" name="fulfillment-type" value="delivery"> <span>Delivery</span><small>₹20</small></label>
+          <label><input type="radio" name="fulfillment-type" value="takeout"> <span>Takeout / Pickup</span><small>Free</small></label>
+        </fieldset>
+        <div class="checkout-policy"><label><input type="checkbox" id="policy-accepted">I have read and accept the <a href="/refund-policy.html" target="_blank" rel="noopener">Refund &amp; Order Policy</a>.</label></div>
+        <p id="checkout-status" role="status" aria-live="polite"></p>
+        <div class="cart-footer-actions">
+          <a class="btn-secondary" href="index.html">Continue shopping</a>
+          <button class="btn btn-full" id="checkout-whatsapp" type="button">Order on WhatsApp</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="customer-push.js"></script>
+  <script>
+    const CART_STORAGE_KEY = 'owlz-cart-v1';
+    const FULFILLMENT_STORAGE_KEY = 'owlz-fulfillment-v1';
+    const DELIVERY_CHARGE = 20;
+    let cart = [];
+    let fulfillmentType = 'delivery';
+    let checkoutInProgress = false;
+
+    function escapeHtml(value) {
+      const node = document.createElement('span');
+      node.textContent = value ?? '';
+      return node.innerHTML;
+    }
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
+        cart = Array.isArray(saved) ? saved.filter(item =>
+          item && typeof item.id === 'string' && typeof item.name === 'string' &&
+          Number.isFinite(Number(item.price)) && Number.isInteger(Number(item.qty)) && Number(item.qty) > 0
+        ).map(item => ({ id:item.id, name:item.name, price:Number(item.price), qty:Number(item.qty) })) : [];
+        fulfillmentType = localStorage.getItem(FULFILLMENT_STORAGE_KEY) === 'takeout' ? 'takeout' : 'delivery';
+      } catch (_) { cart = []; fulfillmentType = 'delivery'; }
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+        localStorage.setItem(FULFILLMENT_STORAGE_KEY, fulfillmentType);
+      } catch (_) {}
+    }
+    function renderCart() {
+      const root = document.getElementById('cart-items');
+      const checkout = document.getElementById('cart-checkout');
+      const count = cart.reduce((sum,item)=>sum+item.qty,0);
+      document.getElementById('cart-count-label').textContent = count + (count === 1 ? ' item' : ' items');
+      if (!cart.length) {
+        root.innerHTML = '<div class="cart-empty"><h2>Your cart is empty</h2><p>Add something delicious from the menu.</p><a class="back-menu" href="index.html">Explore the menu →</a></div>';
+        checkout.hidden = true;
+        saveState();
+        return;
+      }
+      checkout.hidden = false;
+      const subtotal = cart.reduce((sum,item)=>sum+item.price*item.qty,0);
+      const delivery = fulfillmentType === 'delivery' ? DELIVERY_CHARGE : 0;
+      const chaiQty = cart.filter(item=>/chai/i.test(item.name)).reduce((sum,item)=>sum+item.qty,0);
+      root.innerHTML = cart.map(item => `
+        <article class="cart-line">
+          <div class="cart-line-info"><strong>${escapeHtml(item.name)}</strong><small>₹${item.price.toFixed(2)} each · ₹${(item.price*item.qty).toFixed(2)}</small></div>
+          <div class="cart-actions">
+            <button type="button" data-qty="-1" data-id="${escapeHtml(item.id)}" aria-label="Decrease ${escapeHtml(item.name)}">−</button>
+            <strong>${item.qty}</strong>
+            <button type="button" data-qty="1" data-id="${escapeHtml(item.id)}" aria-label="Increase ${escapeHtml(item.name)}">+</button>
+          </div>
+        </article>`).join('') + `
+        ${chaiQty > 0 && chaiQty < 5 ? '<p class="cart-warning">☕ Chai requires a minimum order of 5 cups.</p>' : ''}
+        <div class="cart-summary">
+          <div class="summary-row"><span>Subtotal</span><strong>₹${subtotal.toFixed(2)}</strong></div>
+          <div class="summary-row"><span>${delivery ? 'Delivery fee' : 'Pickup fee'}</span><strong>₹${delivery.toFixed(2)}</strong></div>
+          <div class="summary-row summary-total"><span>Total</span><strong>₹${(subtotal+delivery).toFixed(2)}</strong></div>
+        </div>`;
+      document.querySelectorAll('input[name="fulfillment-type"]').forEach(input => input.checked = input.value === fulfillmentType);
+      document.getElementById('checkout-whatsapp').disabled = chaiQty > 0 && chaiQty < 5;
+      saveState();
+    }
+    document.getElementById('cart-items').addEventListener('click', event => {
+      const button = event.target.closest('[data-qty]');
+      if (!button) return;
+      const item = cart.find(entry => entry.id === button.dataset.id);
+      if (!item) return;
+      item.qty += Number(button.dataset.qty);
+      if (item.qty <= 0) cart = cart.filter(entry => entry.id !== item.id);
+      renderCart();
+    });
+    document.querySelectorAll('input[name="fulfillment-type"]').forEach(input => {
+      input.addEventListener('change', () => {
+        fulfillmentType = input.value;
+        renderCart();
+      });
+    });
+
+    async function checkoutWhatsapp() {
+      if (checkoutInProgress) return;
+      if (!cart.length) return;
+      const policy = document.getElementById('policy-accepted');
+      if (!policy.checked) { alert('Please read and accept the Refund & Order Policy before ordering.'); policy.focus(); return; }
+      const chaiQty = cart.filter(item=>/chai/i.test(item.name)).reduce((sum,item)=>sum+item.qty,0);
+      if (chaiQty > 0 && chaiQty < 5) { alert('Chai orders require a minimum of 5 cups.'); return; }
+      const indiaHour = Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
+      if (!(indiaHour >= 18 || indiaHour < 3)) { alert('Owlz Corner is currently closed. Ordering is available from 6 PM to 3 AM.'); return; }
+
+      checkoutInProgress = true;
+      const button = document.getElementById('checkout-whatsapp');
+      const status = document.getElementById('checkout-status');
+      button.disabled = true;
+      button.textContent = 'Preparing order…';
+      status.textContent = 'Securing your order…';
+      try {
+        if (typeof window.askCustomerPushOptIn === 'function') {
+          try { await window.askCustomerPushOptIn(); } catch (error) { console.warn('Notification decision failed:', error); }
+        }
+        const orderItems = cart.map(item => ({id:item.id,qty:item.qty}));
+        const cartKey = JSON.stringify([...orderItems].sort((a,b)=>a.id.localeCompare(b.id)));
+        const storageKey = 'owlzz_checkout_request_' + cartKey;
+        let requestId = sessionStorage.getItem(storageKey);
+        if (!requestId) { requestId = crypto.randomUUID(); sessionStorage.setItem(storageKey,requestId); }
+        const response = await fetch('/api/create-order', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({request_id:requestId,items:orderItems,fulfillment_type:fulfillmentType,policy_accepted:true})
+        });
+        const result = await response.json().catch(()=>null);
+        if (!response.ok || !result?.token || !result?.order_id) {
+          throw new Error(result?.error || "Couldn't create your order. Please try again.");
+        }
+        const subtotal = cart.reduce((sum,item)=>sum+Number(item.price)*item.qty,0);
+        const delivery = fulfillmentType === 'delivery' ? DELIVERY_CHARGE : 0;
+        const lines = cart.map(item => `${item.name} x ${item.qty} = ₹${(item.price*item.qty).toFixed(2)}`);
+        const message = [
+          '🦉 *OWLZ CORNER*','━━━━━━━━━━━━━━','','🧾 *ORDER SUMMARY*',
+          `🎟️ Order Token: *${result.token}*`,
+          `🚚 Fulfillment: *${fulfillmentType === 'delivery' ? 'Delivery' : 'Takeout / Pickup'}*`,'',
+          '━━━━━━━━━━━━━━','🛒 *YOUR ITEMS*','',...lines,'','━━━━━━━━━━━━━━','💰 *PAYMENT SUMMARY*','',
+          `Subtotal: ₹${subtotal.toFixed(2)}`,
+          `${delivery ? 'Delivery Fee' : 'Pickup Fee'}: ₹${delivery.toFixed(2)}`,
+          '━━━━━━━━━━━━━━',`*TOTAL: ₹${(subtotal+delivery).toFixed(2)}*`,'',
+          '📜 Refund Policy: Accepted ✅','','Hey! 👋 I\'d like to place this order.','','Thank you! ❤️',
+          '','I have reviewed and accepted the Refund & Order Policy.','Please confirm my order.'
+        ];
+        window.location.href = 'https://wa.me/918087693869?text=' + encodeURIComponent(message.join('\n'));
+      } catch (error) {
+        console.error('Checkout failed:',error);
+        status.textContent = error.message || 'Checkout failed. Please try again.';
+        button.disabled = false;
+        button.textContent = 'Order on WhatsApp';
+      } finally {
+        checkoutInProgress = false;
+      }
+    }
+    document.getElementById('checkout-whatsapp').addEventListener('click',checkoutWhatsapp);
+    loadState();
+    renderCart();
+  </script>
+</body>
+</html>
