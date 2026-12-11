@@ -52,25 +52,25 @@ export default function AdminFinancePage() {
         <section className="panel p-5">
           <h2 className="text-lg font-semibold">Filters</h2>
           <div className="mt-4 space-y-4">
-            <div><label className="label">From (IST day)</label><input className="input" type="date" value={from} onChange={e=>setFrom(e.target.value)} /></div>
-            <div><label className="label">To (IST day)</label><input className="input" type="date" value={to} onChange={e=>setTo(e.target.value)} /></div>
+            <div><label className="label">From (IST day)</label><input className="input min-w-0" type="date" value={from} onChange={e=>setFrom(e.target.value)} /></div>
+            <div><label className="label">To (IST day)</label><input className="input min-w-0" type="date" value={to} onChange={e=>setTo(e.target.value)} /></div>
             <button className="btn-primary w-full" onClick={run}>Run report</button>
             <p className="text-sm text-[var(--muted)]">{status}</p>
           </div>
         </section>
         <section className="panel p-5">
           <h2 className="text-lg font-semibold">Revenue (completed orders)</h2>
-          <div className="mt-4 rounded-xl border border-[var(--line)] bg-[#100f0d] p-5">
+          <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-5">
             <div className="text-sm text-[var(--muted)]">Total revenue</div>
-            <div className="mt-2 font-display text-4xl text-[var(--gold)]">{money(revenue)}</div>
+            <div className="mt-2 break-words font-display text-3xl text-[var(--gold)] sm:text-4xl">{money(revenue)}</div>
           </div>
           <h3 className="mt-6 font-semibold">By source</h3>
           <div className="mt-3 space-y-2">
             {sources.length === 0 && <p className="text-sm text-[var(--muted)]">No completed order revenue in this period.</p>}
             {sources.map(([label, total]) => (
-              <div key={label} className="flex items-center justify-between rounded-xl border border-[var(--line)] bg-[#100f0d] px-4 py-3 text-sm">
+              <div key={label} className="flex flex-col gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-[var(--muted)]">{label}</span>
-                <strong className="text-[var(--text)]">{money(total)}</strong>
+                <strong className="break-words text-[var(--text)]">{money(total)}</strong>
               </div>
             ))}
           </div>

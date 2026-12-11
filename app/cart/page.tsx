@@ -69,7 +69,7 @@ export default function CartPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <header className="border-b border-[var(--line)] bg-[rgba(11,10,9,0.92)]">
+      <header className="border-b border-[var(--line)] bg-[rgba(28,26,23,0.95)]">
         <div className="container-shell flex items-center justify-between gap-4 py-4">
           <Link href="/" className="flex items-center gap-3">
             <img src="/OwlzLogo.png" alt="Owl'z Corner logo" className="h-10 w-10 rounded-full border border-[var(--line)] object-cover" />
@@ -104,7 +104,7 @@ export default function CartPage() {
               <div className="mt-6 space-y-4">
                 {cart.map((item) => (
                   <div key={item.id} className="flex gap-4 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
-                    {item.image_url ? <img src={item.image_url} alt={item.name} className="h-20 w-20 rounded-lg object-cover" /> : <div className="h-20 w-20 rounded-lg bg-[#100f0d]" />}
+                    {item.image_url ? <img src={item.image_url} alt={item.name} className="h-20 w-20 rounded-lg object-cover" /> : <div className="h-20 w-20 rounded-lg bg-[var(--bg-elev-2)]" />}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <div>
@@ -134,16 +134,16 @@ export default function CartPage() {
               <div>
                 <div className="label">Fulfillment</div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => setFulfillment("delivery")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "delivery" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[#100f0d]"}`}>
+                  <button onClick={() => setFulfillment("delivery")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "delivery" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[var(--bg-elev-2)]"}`}>
                     <div className="font-medium">Delivery</div><div className="text-xs text-[var(--muted)]">Fee ₹20</div>
                   </button>
-                  <button onClick={() => setFulfillment("takeout")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "takeout" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[#100f0d]"}`}>
+                  <button onClick={() => setFulfillment("takeout")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "takeout" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[var(--bg-elev-2)]"}`}>
                     <div className="font-medium">Takeout</div><div className="text-xs text-[var(--muted)]">Free pickup</div>
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--line)] bg-[#100f0d] p-4 text-sm">
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4 text-sm">
                 <div className="flex justify-between py-1"><span className="text-[var(--muted)]">Subtotal</span><span>{formatMoney(subtotal)}</span></div>
                 <div className="flex justify-between py-1"><span className="text-[var(--muted)]">{fulfillment === "delivery" ? "Delivery fee" : "Pickup fee"}</span><span>{formatMoney(fee)}</span></div>
                 <div className="mt-2 flex justify-between border-t border-[var(--line)] pt-3 text-base font-semibold"><span>Total</span><span className="text-[var(--gold)]">{formatMoney(total)}</span></div>

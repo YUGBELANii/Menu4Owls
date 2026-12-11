@@ -83,7 +83,7 @@ export default function AdminPromotionsPage() {
             <div><label className="label">Title</label><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={120} /></div>
             <div><label className="label">Content</label><textarea className="input min-h-28" value={content} onChange={e=>setContent(e.target.value)} maxLength={1000} /></div>
             <div><label className="label">Image URL (optional, https)</label><input className="input" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://..." /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="label">Theme</label>
                 <select className="input" value={theme} onChange={e=>setTheme(e.target.value as any)}>
                   <option value="gold">Gold</option>
@@ -92,7 +92,7 @@ export default function AdminPromotionsPage() {
                 </select></div>
               <div><label className="label">Display order</label><input className="input" type="number" value={displayOrder} onChange={e=>setDisplayOrder(Number(e.target.value))} /></div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="label">Starts at (optional)</label><input className="input" type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)} /></div>
               <div><label className="label">Ends at (optional)</label><input className="input" type="datetime-local" value={endsAt} onChange={e=>setEndsAt(e.target.value)} /></div>
             </div>

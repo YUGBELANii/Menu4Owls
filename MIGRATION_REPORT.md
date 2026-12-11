@@ -137,3 +137,39 @@ Notes:
   - `8b500b8` feat: migrate storefront, admin, and APIs to Next.js
   - `89395a6` test/docs: update regression tests and add migration report
   - (this doc update commit follows)
+
+## 13. Admin refinement pass (post-migration)
+
+### Theme restoration
+- Replaced near-black admin palette with warm Owl'z Corner espresso/brown palette aligned to legacy `style.css` tokens (`--bg #1c1a17`, `--bg-elev #242019`, `--bg-elev-2 #2c2620`, `--gold #e8a33d`, `--muted #a89d8c`, `--line #3a3226`).
+- Updated shared Tailwind tokens and global admin component classes (`panel`, `btn`, `input`, `label`) for consistent warm styling.
+- Kept the new admin page structure/navigation/features; only visual theme and responsive behavior were refined.
+
+### Navigation/mobile
+- Preserved new admin nav; added back **Dashboard**.
+- Made nav sticky, horizontally scrollable (`overflow-x-auto`, touch pan-x), with active-tab visibility on load.
+- Compacted header for narrow screens.
+
+### Mobile fixes
+- **Orders/manual order:** source/fulfillment stack on small screens; item picker uses tappable +/- controls and collapsible section; filter row wraps.
+- **Products:** mobile card list (no forced horizontal table scroll) + desktop table; responsive form grids.
+- **Promotions:** responsive theme/order/schedule grids.
+- **Finance:** preserved calculations/IST logic/structure; improved currency wrapping, source row wrapping, date input min-width.
+- **Store status/notifications:** warm surfaces and responsive controls preserved.
+
+### Dashboard restoration
+- Rebuilt `/admin` dashboard (legacy `admin.html` equivalent) using real Supabase data:
+  - Orders: total, pending, completed, cancelled/rejected
+  - Products: total, available
+  - Finance: recorded revenue (sum of completed order totals), average completed order
+  - Notification preferences: accepted, refused, active subscriptions
+- Per-metric error handling; no invented/dummy metrics.
+
+### Verification (this pass)
+- `npx tsc --noEmit` PASS
+- `npm run lint` PASS (warnings only)
+- `npm run build` PASS
+- `npm run test:checkout-regression` PASS (3/3)
+
+### Caveat
+- No real browser/device emulator was available in this environment; mobile behavior was fixed by responsive layout/code changes and build-verified. Real phone QA (320/360/390/412) is still recommended.

@@ -113,7 +113,7 @@ export default function AdminOrdersPage() {
           <form onSubmit={createManualOrder} className="mt-4 space-y-4">
             <div><label className="label">Customer name</label><input className="input" value={mName} onChange={e=>setMName(e.target.value)} required /></div>
             <div><label className="label">Customer phone</label><input className="input" value={mPhone} onChange={e=>setMPhone(e.target.value)} required /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="label">Source</label>
                 <select className="input" value={mSource} onChange={e=>setMSource(e.target.value as any)}>
                   <option value="whatsapp">WhatsApp</option><option value="phone">Phone</option>
@@ -123,19 +123,26 @@ export default function AdminOrdersPage() {
                   <option value="delivery">Delivery</option><option value="takeout">Takeout</option>
                 </select></div>
             </div>
-            <div>
-              <label className="label">Items</label>
-              <div className="max-h-64 space-y-2 overflow-auto rounded-xl border border-[var(--line)] p-3">
+            <details open className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev)]">
+              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--text)]">Items <span className="font-normal text-[var(--muted)]">(tap to expand/collapse)</span></summary>
+              <div className="max-h-72 space-y-2 overflow-auto border-t border-[var(--line)] p-3">
                 {products.filter(p => p.available !== false).map(p => (
-                  <div key={p.id} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="min-w-0 flex-1 truncate">{p.name} <span className="text-[var(--muted)]">({money(Number(p.price))})</span></span>
-                    <input type="number" min={0} max={99} className="input w-20 py-1.5" value={mItems[p.id] || 0} onChange={e=>setMItems(prev => ({...prev, [p.id]: Math.max(0, Math.min(99, Number(e.target.value || 0)))}))} />
+                  <div key={p.id} className="flex items-center gap-3 rounded-lg border border-[var(--line-soft)] bg-[var(--bg-elev)] px-3 py-2 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-[var(--text)]">{p.name}</span>
+                      <span className="text-xs text-[var(--muted)]">{money(Number(p.price))}</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button type="button" className="btn-secondary h-9 w-9 px-0" aria-label={`Decrease ${p.name}`} onClick={() => setMItems(prev => ({...prev, [p.id]: Math.max(0, (prev[p.id] || 0) - 1)}))}>−</button>
+                      <input type="number" min={0} max={99} className="input w-14 px-2 py-1.5 text-center" value={mItems[p.id] || 0} onChange={e=>setMItems(prev => ({...prev, [p.id]: Math.max(0, Math.min(99, Number(e.target.value || 0)))}))} />
+                      <button type="button" className="btn-secondary h-9 w-9 px-0" aria-label={`Increase ${p.name}`} onClick={() => setMItems(prev => ({...prev, [p.id]: Math.min(99, (prev[p.id] || 0) + 1)}))}>+</button>
+                    </div>
                   </div>
                 ))}
                 {products.length === 0 && <div className="text-sm text-[var(--muted)]">No products loaded.</div>}
               </div>
-            </div>
-            <div className="rounded-xl border border-[var(--line)] bg-[#100f0d] p-3 text-sm">
+            </details>
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-3 text-sm">
               <div className="flex justify-between"><span className="text-[var(--muted)]">Subtotal</span><span>{money(manualTotal.subtotal)}</span></div>
               <div className="flex justify-between"><span className="text-[var(--muted)]">Fee</span><span>{money(manualTotal.fee)}</span></div>
               <div className="mt-1 flex justify-between font-semibold"><span>Total</span><span className="text-[var(--gold)]">{money(manualTotal.total)}</span></div>
@@ -145,10 +152,10 @@ export default function AdminOrdersPage() {
         </section>
 
         <section className="panel p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-lg font-semibold">Recent orders</h2>
-            <div className="flex items-center gap-2">
-              <select className="input w-auto" value={filter} onChange={e=>setFilter(e.target.value)}>
+            <div className="flex flex-wrap items-center gap-2">
+              <select className="input w-full sm:w-auto" value={filter} onChange={e=>setFilter(e.target.value)}>
                 <option value="all">All</option>
                 <option value="pending">Pending</option>
                 <option value="confirmed">Confirmed</option>

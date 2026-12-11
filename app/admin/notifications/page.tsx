@@ -136,7 +136,7 @@ export default function AdminNotificationsPage() {
             <h2 className="text-lg font-semibold">Recent campaigns</h2>
             <div className="mt-4 space-y-3">
               {campaigns.map((c: any) => (
-                <div key={c.id} className="rounded-xl border border-[var(--line)] bg-[#100f0d] p-3 text-sm">
+                <div key={c.id} className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="font-medium">{c.title}</div>
                     <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{c.status}</span>
@@ -159,7 +159,7 @@ function TemplateEditor({ template, onSave }: { template: any; onSave: (t: any) 
   const [message, setMessage] = useState(template.message || "");
   const [enabled, setEnabled] = useState(template.enabled !== false);
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-[#100f0d] p-4">
+    <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="font-medium capitalize">{template.type} template</div>
         <label className="flex items-center gap-2 text-xs text-[var(--muted)]"><input type="checkbox" className="h-4 w-4 accent-[#d4a853]" checked={enabled} onChange={e=>setEnabled(e.target.checked)} /> Enabled</label>

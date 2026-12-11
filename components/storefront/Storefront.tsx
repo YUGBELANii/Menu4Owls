@@ -186,7 +186,7 @@ export default function Storefront() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(11,10,9,0.92)] backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(28,26,23,0.95)] backdrop-blur">
         <div className="container-shell flex items-center justify-between gap-4 py-3">
           <Link href="/" className="flex items-center gap-3">
             <img src="/OwlzLogo.png" alt="Owl'z Corner logo" className="h-11 w-11 rounded-full border border-[var(--line)] object-cover" />
@@ -283,7 +283,7 @@ export default function Storefront() {
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((p) => (
               <article key={p.id} className="panel flex h-full flex-col overflow-hidden">
-                <div className="aspect-[4/3] bg-[#100f0d]">
+                <div className="aspect-[4/3] bg-[var(--bg-elev-2)]">
                   {p.image_url ? (
                     <img src={p.image_url} alt={p.name} className="h-full w-full object-cover" loading="lazy" />
                   ) : (
@@ -363,18 +363,18 @@ export default function Storefront() {
               <div>
                 <div className="label">Fulfillment</div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => setFulfillment("delivery")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "delivery" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[#100f0d]"}`}>
+                  <button onClick={() => setFulfillment("delivery")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "delivery" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[var(--bg-elev-2)]"}`}>
                     <div className="font-medium">Delivery</div>
                     <div className="text-xs text-[var(--muted)]">Fee ₹20</div>
                   </button>
-                  <button onClick={() => setFulfillment("takeout")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "takeout" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[#100f0d]"}`}>
+                  <button onClick={() => setFulfillment("takeout")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "takeout" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[var(--bg-elev-2)]"}`}>
                     <div className="font-medium">Takeout</div>
                     <div className="text-xs text-[var(--muted)]">Free pickup</div>
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--line)] bg-[#100f0d] p-4 text-sm">
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4 text-sm">
                 <div className="flex justify-between py-1"><span className="text-[var(--muted)]">Subtotal</span><span>{formatMoney(subtotal)}</span></div>
                 <div className="flex justify-between py-1"><span className="text-[var(--muted)]">{fulfillment === "delivery" ? "Delivery fee" : "Pickup fee"}</span><span>{formatMoney(fee)}</span></div>
                 <div className="mt-2 flex justify-between border-t border-[var(--line)] pt-3 text-base font-semibold"><span>Total</span><span className="text-[var(--gold)]">{formatMoney(total)}</span></div>
@@ -387,7 +387,7 @@ export default function Storefront() {
                 <span>I have read and accept the <Link href="/refund-policy" className="text-[var(--gold)] underline underline-offset-2">Refund & Order Policy</Link>.</span>
               </label>
 
-              {notice && <div className="rounded-xl border border-[var(--line)] bg-[#100f0d] p-3 text-sm text-[var(--muted)]">{notice}</div>}
+              {notice && <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-3 text-sm text-[var(--muted)]">{notice}</div>}
 
               <button
                 onClick={checkout}

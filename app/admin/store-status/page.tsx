@@ -153,7 +153,7 @@ export default function AdminStoreStatusPage() {
         <section className="panel p-5">
           <h2 className="text-lg font-semibold">Current public status</h2>
           <p className="mt-2 text-sm text-[var(--muted)]">This is what the storefront uses.</p>
-          <div className="mt-4 rounded-xl border border-[var(--line)] bg-[#100f0d] p-4">
+          <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
             <div className={`text-sm font-semibold ${status?.is_open ? "text-emerald-300" : "text-red-300"}`}>{status?.is_open ? "OPEN" : "CLOSED"}</div>
             <p className="mt-2 text-sm text-[var(--muted)]">{status?.message || "No status loaded."}</p>
             {status?.is_late && <p className="mt-2 text-xs text-amber-200">Late opening is active.</p>}

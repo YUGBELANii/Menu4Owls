@@ -47,7 +47,7 @@ export default function ContactPage() {
               <div><dt className="text-[var(--muted)]">Hours</dt><dd className="mt-1 font-medium">Mon – Sun · 6:00 PM – 3:00 AM</dd></div>
               <div><dt className="text-[var(--muted)]">Instagram</dt><dd className="mt-1 font-medium"><a className="text-[var(--gold)] hover:underline" href="https://instagram.com/owlzcorner" target="_blank" rel="noreferrer">@owlzcorner</a></dd></div>
             </dl>
-            <div className="mt-8 rounded-xl border border-[var(--line)] bg-[#100f0d] p-4">
+            <div className="mt-8 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
               <p className="font-medium">Prefer ordering instead?</p>
               <p className="mt-1 text-sm text-[var(--muted)]">Browse the menu and place your order directly through WhatsApp.</p>
               <Link href="/" className="btn-primary mt-4">Browse menu</Link>
