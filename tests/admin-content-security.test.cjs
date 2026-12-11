@@ -9,7 +9,7 @@ Module._load = function(request, parent, isMain) {
   if (request === '@supabase/supabase-js') return { createClient: (...args) => mockCreateClient(...args) };
   return originalLoad.call(this, request, parent, isMain);
 };
-const handler = require('../api/admin-content');
+const handler = require('../legacy/api/admin-content');
 Module._load = originalLoad;
 
 const validUuid = '123e4567-e89b-42d3-a456-426614174000';
@@ -108,7 +108,7 @@ test('public banner reader retains visible-only filtering', async t => {
   assert.deepEqual(config.options, { auth: { persistSession: false } });
 });
 
-const indexHtml = fs.readFileSync(require.resolve('../index.html'), 'utf8').replace(/\r\n/g, '\n');
+const indexHtml = fs.readFileSync(require.resolve('../legacy/index.html'), 'utf8').replace(/\r\n/g, '\n');
 const bannerStart = indexHtml.indexOf('async function loadStorefrontBanners() {');
 const bannerEnd = indexHtml.indexOf('\nasync function loadSharedStoreStatus()', bannerStart);
 if (bannerStart < 0 || bannerEnd < 0) throw new Error('Could not locate storefront banner loader.');
