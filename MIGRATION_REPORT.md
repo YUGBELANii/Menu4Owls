@@ -173,3 +173,39 @@ Notes:
 
 ### Caveat
 - No real browser/device emulator was available in this environment; mobile behavior was fixed by responsive layout/code changes and build-verified. Real phone QA (320/360/390/412) is still recommended.
+
+## 14. Stabilization / audit pass (this session)
+
+### Defects fixed
+- **Cart wipe on navigation (critical):** `app/cart/page.tsx` and `components/storefront/Storefront.tsx` overwrote localStorage with empty initial state before hydration. Fixed with shared hydration-safe `lib/use-cart.ts`.
+- **Checkout pricing/idempotency risk (critical):** ported origin/main fix pattern (`b35e156`) into `app/api/create-order/route.ts`; read persisted `subtotal/discount`, compute `max(0, subtotal-discount+deliveryFee)`, do not trust RPC total.
+- **Public admin-content 500s:** public store-status/banner reads now use anon client (`lib/supabase/admin.ts`, `app/api/admin-content/route.ts`); privileged ops still require admin + service role.
+- **Categories 404:** removed nonexistent `public.categories` table query; derive from `products.category`.
+- **VyapiOne theme support:** allow `vyapione` in API/admin/types.
+- **Product images temporarily disabled (reversible):** `lib/feature-flags.ts` + guarded UI/upload/render; default off.
+
+### origin/main reconciliation (15 commits ahead of migration base)
+Ported/handled:
+- `b35e156` checkout total calculation fix — **ported** to Next route.
+- `cdc20a1` URL trailing-slash normalization — **already/ensured** in server env helpers.
+- `35a25d9`/`8a5f458`/`ab7cec9`/`c9b83ad` VyapiOne theme support — **equivalent support added** (Next implementation).
+- `f101e22`/`cabae32`/`34a96c4` cart + dedicated cart — **superseded by Next cart implementation** (kept dedicated cart, fixed persistence).
+- `2637613`/`912e771` dark mode — **superseded by Next dark-only implementation**.
+- static legacy-only changes — **not ported to Next UI** (legacy preserved under `legacy/`).
+
+### Tests run (actual)
+- `npx tsc --noEmit` PASS
+- `npm run lint` PASS (warnings only, existing img/font warnings)
+- `npm run test:checkout-regression` PASS (3/3)
+- `npm run build` PASS
+
+### Blocked (not claimed)
+- Live Supabase integration tests (create-order/admin mutations) — missing service-role env/credentials.
+- Real browser/mobile QA, push subscription device test.
+- Live DB grants/RLS inspection for `offers`/`offer_rewards` (reported RLS disabled by audit).
+
+### Remaining risks
+- Checkout rate limiting absent.
+- Admin allowlist duplication (env vs DB RPC) unresolved.
+- `offers`/`offer_rewards` RLS/grants need live inspection.
+- Legacy CJS tests have pre-existing failures on main baseline (not migration regressions).

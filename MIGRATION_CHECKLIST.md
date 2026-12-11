@@ -84,3 +84,17 @@
 - [ ] Consider moving hardcoded public Supabase URL/anon key fully to env-only (fallback kept for compatibility)
 - [ ] Consider adding server-side rate limiting for checkout endpoint
 - [ ] Consider returning/displaying authoritative totals everywhere (partially addressed)
+
+## Stabilization pass (current)
+- [x] Inspected git status/branch/commits and preserved unrelated untracked `CREATE_ORDER_INVESTIGATION.md`.
+- [x] Identified 15 commits on `origin/main` not in migration (see `SECURITY_AUDIT.md`/report) and ported critical checkout pricing fix.
+- [x] Cart persistence: shared hydration-safe `useCart()` hook; no empty-state overwrite before hydration.
+- [x] Checkout pricing: read persisted `subtotal/discount` from DB; compute `max(0, subtotal-discount+deliveryFee)`; idempotent; no RPC total assumption.
+- [x] Categories 404: removed nonexistent `categories` table query; derive from `products.category`.
+- [x] VyapiOne theme: API/admin/type accept `vyapione`.
+- [x] Product images: gated behind `NEXT_PUBLIC_ENABLE_PRODUCT_IMAGES` (default off); no app upload/render when off; DB/storage preserved.
+- [x] Admin-content public reads use anon client; privileged ops still require admin + service role.
+- [x] Build/tsc/lint/checkout-regression pass after fixes.
+- [ ] BLOCKED: real Supabase integration checkout/admin mutation tests (missing service-role env in this environment).
+- [ ] BLOCKED: browser/mobile manual QA and push subscription real-device test.
+- [ ] BLOCKED: live DB grants/RLS inspection for `offers`/`offer_rewards`.
