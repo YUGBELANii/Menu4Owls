@@ -132,4 +132,8 @@ Notes:
 ## 12. Git branch / commit references
 - Branch: `migration/nextjs-app-router`
 - Base commit on `main`: `e2e0fed` ("Add checkout regression guard")
-- Migration commits: see `git log --oneline main..HEAD` (created in this session)
+- Migration commits:
+  - `5ea8b3a` chore: scaffold Next.js app and preserve legacy site
+  - `8b500b8` feat: migrate storefront, admin, and APIs to Next.js
+  - `89395a6` test/docs: update regression tests and add migration report
+  - (this doc update commit follows)
