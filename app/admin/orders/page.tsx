@@ -1,0 +1,206 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import AdminShell from "@/components/admin/AdminShell";
+import { getBrowserSupabase } from "@/lib/supabase/browser";
+import type { Order, Product } from "@/lib/types";
+
+function money(n: number) { return `₹${Number(n || 0).toFixed(2)}`; }
+
+export default function AdminOrdersPage() {
+  const supabase = getBrowserSupabase();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  // manual order
+  const [mName, setMName] = useState(""); const [mPhone, setMPhone] = useState(""); const [mSource, setMSource] = useState<"whatsapp"|"phone">("whatsapp");
+  const [mFulfillment, setMFulfillment] = useState<"delivery"|"takeout">("delivery");
+  const [mItems, setMItems] = useState<Record<string, number>>({});
+  const [mBusy, setMBusy] = useState(false);
+
+  async function authHeader(): Promise<Record<string, string>> {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    const h: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) h.Authorization = `Bearer ${token}`;
+    return h;
+  }
+
+  async function load() {
+    setLoading(true); setErr(null);
+    const [oRes, pRes] = await Promise.all([
+      supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(200),
+      supabase.from("products").select("id,name,price,available,category").order("name"),
+    ]);
+    if (oRes.error) setErr(oRes.error.message); else setOrders((oRes.data || []) as any);
+    if (!pRes.error) setProducts((pRes.data || []) as any);
+    setLoading(false);
+  }
+  useEffect(() => { load(); }, []); // eslint-disable-line
+
+  const filtered = useMemo(() => filter === "all" ? orders : orders.filter(o => o.status === filter), [orders, filter]);
+
+  async function updateStatus(order: Order, status: "completed" | "cancelled") {
+    setMsg(null); setErr(null);
+    const res = await fetch("/api/admin-content", { method: "POST", headers: await authHeader(), body: JSON.stringify({ type: "order-status", id: order.id, status, expected_status: order.status }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) { setErr(data?.error || "Could not update status."); return; }
+    setMsg(`Order ${order.order_token || order.id} marked ${status}.`);
+    await load();
+  }
+
+  async function updateFulfillment(order: Order, fulfillment_type: "delivery" | "takeout") {
+    setMsg(null); setErr(null);
+    const res = await fetch("/api/admin-content", { method: "POST", headers: await authHeader(), body: JSON.stringify({ type: "order-fulfillment", id: order.id, fulfillment_type }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) { setErr(data?.error || "Could not update fulfillment."); return; }
+    setMsg(`Fulfillment updated for ${order.order_token || order.id}.`);
+    await load();
+  }
+
+  async function createManualOrder(e: React.FormEvent) {
+    e.preventDefault();
+    setMBusy(true); setMsg(null); setErr(null);
+    try {
+      const items = Object.entries(mItems).filter(([,q]) => q > 0).map(([id, qty]) => ({ id, qty }));
+      if (!mName.trim()) throw new Error("Customer name is required.");
+      if (!mPhone.trim()) throw new Error("Customer phone is required.");
+      if (items.length === 0) throw new Error("Select at least one item.");
+      const requestId = crypto.randomUUID();
+      const { data, error } = await supabase.rpc("create_manual_order_with_token", {
+        p_request_id: requestId,
+        p_customer_name: mName.trim(),
+        p_customer_phone: mPhone.trim(),
+        p_source: mSource,
+        p_items: items,
+        p_policy_accepted: true,
+      });
+      if (error) throw error;
+      // apply fulfillment if takeout (RPC defaults delivery)
+      if (mFulfillment === "takeout" && data?.order_id) {
+        const res = await fetch("/api/admin-content", { method: "POST", headers: await authHeader(), body: JSON.stringify({ type: "order-fulfillment", id: data.order_id, fulfillment_type: "takeout" }) });
+        const d = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(d?.error || "Order created but fulfillment could not be set to takeout.");
+      }
+      setMsg(`Manual order created. Token: ${data?.token || "N/A"}`);
+      setMName(""); setMPhone(""); setMItems({});
+      await load();
+    } catch (e: any) { setErr(e?.message || "Could not create manual order."); }
+    finally { setMBusy(false); }
+  }
+
+  const manualTotal = useMemo(() => {
+    let subtotal = 0;
+    for (const [id, qty] of Object.entries(mItems)) {
+      const p = products.find(x => x.id === id);
+      if (p && qty > 0) subtotal += Number(p.price) * qty;
+    }
+    return { subtotal, fee: mFulfillment === "delivery" ? 20 : 0, total: subtotal + (mFulfillment === "delivery" ? 20 : 0) };
+  }, [mItems, products, mFulfillment]);
+
+  return (
+    <AdminShell title="Orders" subtitle="View, manage, and create orders.">
+      {msg && <div className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{msg}</div>}
+      {err && <div className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{err}</div>}
+
+      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
+        <section className="panel p-5">
+          <h2 className="text-lg font-semibold">Create manual order</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">For phone/WhatsApp orders taken by staff.</p>
+          <form onSubmit={createManualOrder} className="mt-4 space-y-4">
+            <div><label className="label">Customer name</label><input className="input" value={mName} onChange={e=>setMName(e.target.value)} required /></div>
+            <div><label className="label">Customer phone</label><input className="input" value={mPhone} onChange={e=>setMPhone(e.target.value)} required /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><label className="label">Source</label>
+                <select className="input" value={mSource} onChange={e=>setMSource(e.target.value as any)}>
+                  <option value="whatsapp">WhatsApp</option><option value="phone">Phone</option>
+                </select></div>
+              <div><label className="label">Fulfillment</label>
+                <select className="input" value={mFulfillment} onChange={e=>setMFulfillment(e.target.value as any)}>
+                  <option value="delivery">Delivery</option><option value="takeout">Takeout</option>
+                </select></div>
+            </div>
+            <div>
+              <label className="label">Items</label>
+              <div className="max-h-64 space-y-2 overflow-auto rounded-xl border border-[var(--line)] p-3">
+                {products.filter(p => p.available !== false).map(p => (
+                  <div key={p.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0 flex-1 truncate">{p.name} <span className="text-[var(--muted)]">({money(Number(p.price))})</span></span>
+                    <input type="number" min={0} max={99} className="input w-20 py-1.5" value={mItems[p.id] || 0} onChange={e=>setMItems(prev => ({...prev, [p.id]: Math.max(0, Math.min(99, Number(e.target.value || 0)))}))} />
+                  </div>
+                ))}
+                {products.length === 0 && <div className="text-sm text-[var(--muted)]">No products loaded.</div>}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[var(--line)] bg-[#100f0d] p-3 text-sm">
+              <div className="flex justify-between"><span className="text-[var(--muted)]">Subtotal</span><span>{money(manualTotal.subtotal)}</span></div>
+              <div className="flex justify-between"><span className="text-[var(--muted)]">Fee</span><span>{money(manualTotal.fee)}</span></div>
+              <div className="mt-1 flex justify-between font-semibold"><span>Total</span><span className="text-[var(--gold)]">{money(manualTotal.total)}</span></div>
+            </div>
+            <button className="btn-primary w-full" disabled={mBusy} type="submit">{mBusy ? "Creating..." : "Create manual order"}</button>
+          </form>
+        </section>
+
+        <section className="panel p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Recent orders</h2>
+            <div className="flex items-center gap-2">
+              <select className="input w-auto" value={filter} onChange={e=>setFilter(e.target.value)}>
+                <option value="all">All</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="rejected">Rejected</option>
+              </select>
+              <button className="btn-secondary" onClick={load}>Refresh</button>
+            </div>
+          </div>
+          {loading ? <p className="mt-4 text-[var(--muted)]">Loading orders...</p> : (
+            <div className="mt-4 space-y-4">
+              {filtered.length === 0 && <p className="text-[var(--muted)]">No orders found.</p>}
+              {filtered.map(order => (
+                <div key={order.id} className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">{order.order_token || "No token"}</span>
+                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{order.status}</span>
+                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{order.fulfillment_type || "delivery"}</span>
+                        {order.source && <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{order.source}</span>}
+                      </div>
+                      <div className="mt-1 text-xs text-[var(--muted)]">{new Date(order.created_at).toLocaleString()} {order.customer_name ? `· ${order.customer_name}` : ""} {order.customer_phone ? `· ${order.customer_phone}` : ""}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-semibold text-[var(--gold)]">{money(Number(order.total))}</div>
+                      <div className="text-xs text-[var(--muted)]">Subtotal {money(Number(order.subtotal))} · Fee {money(Number(order.delivery_fee))}</div>
+                    </div>
+                  </div>
+                  <div className="mt-3 text-sm text-[var(--muted)]">
+                    {Array.isArray(order.items) ? order.items.map((it: any, idx: number) => (
+                      <span key={idx}>{idx > 0 ? ", " : ""}{it.name} x{it.qty}</span>
+                    )) : <span>Items unavailable</span>}
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {["pending","confirmed"].includes(order.status) && (
+                      <>
+                        <button className="btn-secondary" onClick={() => updateStatus(order, "completed")}>Mark completed</button>
+                        <button className="btn-danger" onClick={() => updateStatus(order, "cancelled")}>Cancel</button>
+                      </>
+                    )}
+                    <button className="btn-secondary" onClick={() => updateFulfillment(order, order.fulfillment_type === "takeout" ? "delivery" : "takeout")}>
+                      Switch to {order.fulfillment_type === "takeout" ? "delivery" : "takeout"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </AdminShell>
+  );
+}
