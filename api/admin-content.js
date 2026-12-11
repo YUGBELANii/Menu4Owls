@@ -124,7 +124,7 @@ module.exports = async function handler(req, res) {
         try { image = new URL(body.image_url); } catch (_) { return res.status(400).json({ error: 'Image URL must be a valid HTTPS URL.' }); }
         if (image.protocol !== 'https:' || image.username || image.password || image.hostname === 'localhost' || image.hostname.endsWith('.local')) return res.status(400).json({ error: 'Image URL must be a public HTTPS URL.' });
       }
-      const theme = ['gold','blood','dark'].includes(body.theme) ? body.theme : 'gold';
+      const theme = ['gold','blood','dark','vyapione'].includes(body.theme) ? body.theme : 'gold';
       const startsAt = body.starts_at ? new Date(body.starts_at) : null;
       const endsAt = body.ends_at ? new Date(body.ends_at) : null;
       if ((body.starts_at && !Number.isFinite(startsAt?.getTime())) || (body.ends_at && !Number.isFinite(endsAt?.getTime())) || (startsAt && endsAt && endsAt <= startsAt)) return res.status(400).json({ error: 'Banner schedule dates are invalid. End must be after start.' });
