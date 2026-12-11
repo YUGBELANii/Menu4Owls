@@ -52,7 +52,7 @@ module.exports = async function handler(req, res) {
     // idempotent retries). Read the trusted persisted subtotal/discount instead
     // of relying on a nonexistent result.total field.
     const orderLookup = await fetch(
-      url.replace(/\\/+$/, '') + '/rest/v1/orders?id=eq.' + encodeURIComponent(result.order_id) + '&select=id,subtotal,discount',
+      url.replace(/\/+$/, '') + '/rest/v1/orders?id=eq.' + encodeURIComponent(result.order_id) + '&select=id,subtotal,discount',
       { method: 'GET', headers: { apikey: key, Authorization: 'Bearer ' + key } }
     );
     const orderRows = await orderLookup.json().catch(() => null);
@@ -64,7 +64,7 @@ module.exports = async function handler(req, res) {
       return res.status(502).json({ error: 'Order created, but its pricing could not be verified. Please contact the shop before retrying.' });
     }
     const orderTotal = Math.max(0, subtotal - discount + deliveryFee);
-    const orderUpdate = await fetch(url.replace(/\\/+$/, '') + '/rest/v1/orders?id=eq.' + encodeURIComponent(result.order_id), {
+    const orderUpdate = await fetch(url.replace(/\/+$/, '') + '/rest/v1/orders?id=eq.' + encodeURIComponent(result.order_id), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key, Prefer: 'return=minimal' },
       body: JSON.stringify({ fulfillment_type: fulfillmentType, delivery_fee: deliveryFee, total: orderTotal })
