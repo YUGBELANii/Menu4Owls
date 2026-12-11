@@ -1654,6 +1654,24 @@ body {
   }
 }
 
+
+/* VyapiOne promotion — shares the storefront's dark surfaces and uses VyapiOne green. */
+.vyapione-promo { width:min(1120px,calc(100% - 40px)); margin:26px auto 10px; border:1px solid rgba(84,190,125,.35); border-radius:18px; overflow:hidden; background:linear-gradient(120deg,#10291f,#14231d 62%,#1a2d22); color:#f4fff7; }
+.vyapione-promo-inner { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:26px 30px; }
+.vyapione-eyebrow { color:#8be0a9; text-transform:uppercase; letter-spacing:.12em; font-size:.72rem; font-weight:800; }
+.vyapione-copy h2 { margin:8px 0; font-size:clamp(1.45rem,3vw,2.25rem); }
+.vyapione-copy h2 span { color:#83d99f; }
+.vyapione-copy p { max-width:680px; margin:0; color:#d5e8dc; line-height:1.6; }
+.vyapione-tags { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.vyapione-tags span { border:1px solid rgba(139,224,169,.28); background:rgba(139,224,169,.09); border-radius:999px; padding:5px 10px; color:#c9f3d7; font-size:.75rem; }
+.vyapione-mark { flex:0 0 116px; width:116px; height:116px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:1px solid rgba(139,224,169,.35); border-radius:28px; background:rgba(139,224,169,.08); transform:rotate(3deg); }
+.vyapione-mark span { font-size:3.5rem; line-height:1; font-weight:900; color:#91e6ad; }
+.vyapione-mark small { margin-top:7px; color:#e6ffed; font-weight:800; }
+.cart-page-link { position:fixed; right:20px; bottom:20px; z-index:9999; display:inline-flex; align-items:center; gap:9px; padding:13px 17px; border-radius:999px; background:var(--accent); color:var(--bg); font-weight:800; text-decoration:none; box-shadow:0 8px 25px rgba(0,0,0,.3); }
+.cart-page-link:hover { transform:translateY(-2px); }
+.cart-page-count { display:inline-flex; min-width:22px; height:22px; align-items:center; justify-content:center; padding:0 5px; border-radius:50%; background:var(--surface); color:var(--accent); font-size:.75rem; }
+@media(max-width:600px) { .vyapione-promo { width:calc(100% - 24px); margin-top:18px; } .vyapione-promo-inner { padding:20px; } .vyapione-mark { flex-basis:76px; width:76px; height:76px; border-radius:20px; } .vyapione-mark span { font-size:2.5rem; } .vyapione-mark small { font-size:.65rem; } .cart-page-link { right:14px; bottom:14px; } }
+
 </style>
 
 </head>
@@ -1711,6 +1729,21 @@ body {
   </div>
 
 </nav>
+
+<section class="vyapione-promo" aria-labelledby="vyapione-title">
+  <div class="vyapione-promo-inner">
+    <div class="vyapione-copy">
+      <span class="vyapione-eyebrow">A new product by Yug Belani</span>
+      <h2 id="vyapione-title">Your business. <span>One place.</span></h2>
+      <p>Meet <strong>VyapiOne</strong> — one platform to manage inventory, suppliers, purchases, sales and daily operations.</p>
+      <div class="vyapione-tags" aria-label="VyapiOne features">
+        <span>Inventory</span><span>Suppliers</span><span>Purchases</span><span>Sales</span><span>Reports</span>
+      </div>
+    </div>
+    <div class="vyapione-mark" aria-hidden="true"><span>V</span><small>VyapiOne</small></div>
+  </div>
+</section>
+
 
 <dialog id="share-website-dialog" class="share-dialog" aria-labelledby="share-website-title">
   <div class="share-dialog-content">
@@ -1823,74 +1856,9 @@ body {
 </main>
 
 
-<!-- =======================================================
-     FLOATING CART
-======================================================= -->
-
-<div class="cart-widget">
-
-  <button
-    id="cart-toggle"
-    class="cart-toggle"
-    aria-label="Open cart"
-    aria-expanded="false"
-    aria-controls="cart-panel"
-    data-count="0"
-  >
-
-    <span id="cart-count" aria-live="polite" aria-atomic="true">
-      0
-    </span>
-
-    🛒
-
-  </button>
-
-
-  <div
-    id="cart-panel"
-    class="cart-panel"
-    role="region"
-    aria-label="Your cart"
-  >
-
-    <h3>
-      Your Cart
-    </h3>
-
-    <div id="cart-items">
-      No items added yet.
-    </div>
-
-    <fieldset class="fulfillment-choice" aria-label="Order fulfillment">
-      <legend>How would you like your order?</legend>
-      <label><input type="radio" name="fulfillment-type" value="delivery" checked onchange="setFulfillmentType('delivery')"> <span>Delivery</span><small>Delivery Fee ₹20</small></label>
-      <label><input type="radio" name="fulfillment-type" value="takeout" onchange="setFulfillmentType('takeout')"> <span>Takeout</span><small>Takeout Free</small></label>
-    </fieldset>
-
-   
-<div class="checkout-policy">
-  <label>
-    <input type="checkbox" id="policy-accepted">
-    I have read and accept the
-    <a href="/refund-policy.html" target="_blank" rel="noopener">
-      Refund &amp; Order Policy
-    </a>.
-  </label>
-</div>
-
-<button
-  class="btn btn-full"
-  id="checkout-whatsapp"
->
-  Order on WhatsApp
-</button>
-
-
-  </div>
-
-</div>
-
+<a class="cart-page-link" href="cart.html" aria-label="Open cart">
+  <span aria-hidden="true">🛒</span><span>Cart</span><span id="cart-count" class="cart-page-count">0</span>
+</a>
 
 <!-- =======================================================
      REVIEWS
@@ -2084,8 +2052,29 @@ let products = [];
 let weeklyLeaderboardData = null;
 let weeklyLeaderboardStatus = 'loading';
 
-let cart = [];
-let fulfillmentType = 'delivery';
+const CART_STORAGE_KEY = 'owlz-cart-v1';
+const FULFILLMENT_STORAGE_KEY = 'owlz-fulfillment-v1';
+function readSavedCart() {
+  try {
+    const value = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]');
+    return Array.isArray(value) ? value.filter(item =>
+      item && typeof item.id === 'string' && typeof item.name === 'string' &&
+      Number.isFinite(Number(item.price)) && Number.isInteger(Number(item.qty)) &&
+      Number(item.qty) > 0
+    ).map(item => ({ id: item.id, name: item.name, price: Number(item.price), qty: Number(item.qty) })) : [];
+  } catch (_) { return []; }
+}
+function saveCartState() {
+  try {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    localStorage.setItem(FULFILLMENT_STORAGE_KEY, fulfillmentType);
+  } catch (_) {}
+}
+let cart = readSavedCart();
+let fulfillmentType = (() => {
+  try { return localStorage.getItem(FULFILLMENT_STORAGE_KEY) === 'takeout' ? 'takeout' : 'delivery'; }
+  catch (_) { return 'delivery'; }
+})();
 
 let mysteryReward = null;
 
@@ -3139,220 +3128,14 @@ function hasValidChaiQuantity() {
 function setFulfillmentType(type) {
   if (!['delivery', 'takeout'].includes(type)) return;
   fulfillmentType = type;
-  document.querySelectorAll('input[name="fulfillment-type"]').forEach(input => {
-    input.checked = input.value === fulfillmentType;
-  });
-
-  renderCart();
+  saveCartState();
 }
 
 function renderCart() {
-
-  const items =
-    document.getElementById('cart-items');
-
-  const count =
-    document.getElementById('cart-count');
-
-  const toggle =
-    document.getElementById('cart-toggle');
-
-  const checkoutButton =
-    document.getElementById('checkout-whatsapp');
-
-  checkRewardEligibility();
-  const deliveryFee = fulfillmentType === 'delivery' ? DELIVERY_CHARGE : 0;
-
-  if (!cart.length) {
-
-    document.getElementById('cart-panel')?.classList.add('is-empty');
-
-    items.innerHTML =
-      'No items added yet.';
-
-    count.textContent =
-      '0';
-
-    toggle.setAttribute(
-      'data-count',
-      '0'
-    );
-
-    if (toggle.getAttribute('aria-expanded') !== 'true') {
-      toggle.setAttribute('aria-label', 'Open cart, empty');
-    }
-
-    if (checkoutButton) checkoutButton.disabled = true;
-
-    return;
-
-  }
-
-
-  document.getElementById('cart-panel')?.classList.remove('is-empty');
-
-  let subtotal = 0;
-
-  let totalItems = 0;
-
-
-  const cartHtml =
-
-    cart.map(item => {
-
-      const itemTotal =
-        item.price * item.qty;
-
-
-      subtotal +=
-        itemTotal;
-
-
-      totalItems +=
-        item.qty;
-
-
-      return `
-
-        <div class="cart-item">
-
-          <div>
-
-            <strong>
-              ${escapeHtml(item.name)}
-            </strong>
-
-            <div>
-              ₹${item.price} × ${item.qty}
-            </div>
-
-          </div>
-
-
-          <div class="cart-actions">
-
-            <button
-              data-action="decrease" data-product-id="${escapeHtml(item.id)}"
-              aria-label="Remove one ${escapeHtml(item.name)} from cart"
-            >
-              −
-            </button>
-
-            <span>
-              ${item.qty}
-            </span>
-
-            <button
-              data-action="increase" data-product-id="${escapeHtml(item.id)}"
-              aria-label="Add one ${escapeHtml(item.name)} to cart"
-            >
-              +
-            </button>
-
-          </div>
-
-        </div>
-
-      `;
-
-    })
-
-    .join('');
-
-
-  const chaiItem = getChaiItem();
-  const chaiValid = hasValidChaiQuantity();
-  const storeOpen = isOwlzOpen();
-
-  const rewardHtml =
-    renderMysteryReward();
-
-  const grandTotal = subtotal + deliveryFee;
-
-
-  items.innerHTML = `
-
-    ${cartHtml}
-
-    ${!chaiValid ? `
-      <p class="cart-warning">☕ Chai requires a minimum order of 5 cups.</p>
-    ` : ''}
-
-    ${rewardHtml}
-
-    <hr>
-
-
-    <div class="cart-summary">
-
-      <div class="cart-summary-row">
-
-        <span>
-          Subtotal
-        </span>
-
-        <span>
-          ₹${subtotal}
-        </span>
-
-      </div>
-
-
-      <div class="cart-summary-row">
-
-        <span>
-          Delivery
-        </span>
-
-        <span>
-          ₹${deliveryFee}
-        </span>
-
-      </div>
-
-
-      <div
-        class="
-          cart-summary-row
-          cart-summary-total
-        "
-      >
-
-        <span>
-          Total
-        </span>
-
-        <span>
-          ₹${grandTotal}
-        </span>
-
-      </div>
-
-    </div>
-
-  `;
-
-
-  count.textContent =
-    totalItems;
-
-
-  toggle.setAttribute(
-    'data-count',
-    totalItems
-  );
-
-  if (toggle.getAttribute('aria-expanded') !== 'true') {
-    toggle.setAttribute(
-      'aria-label',
-      `Open cart, ${totalItems} ${totalItems === 1 ? 'item' : 'items'}`
-    );
-  }
-
-  if (checkoutButton) checkoutButton.disabled = !storeOpen || !chaiValid;
-
+  const count = document.getElementById('cart-count');
+  if (count) count.textContent = String(cart.reduce((sum, item) => sum + item.qty, 0));
+  saveCartState();
 }
-
 
 /* =========================================================
    CHANGE QUANTITY
@@ -3743,19 +3526,10 @@ document.addEventListener('click', event => {
   }
 });
 
-document.getElementById('cart-toggle')?.addEventListener('click', toggleCart);
-document.getElementById('checkout-whatsapp')?.addEventListener('click', checkoutWhatsapp);
 
-document.addEventListener('click', event => {
-  const widget = document.querySelector('.cart-widget');
-  const panel = document.getElementById('cart-panel');
-  // renderCart() replaces cart item buttons during the same click, detaching event.target.
-  // composedPath() retains the original propagation path, so quantity clicks stay inside the widget.
-  const clickedInsideWidget = widget && event.composedPath().includes(widget);
-  if (panel?.classList.contains('show') && widget && !clickedInsideWidget) {
-    setCartOpen(false);
-  }
-});
+
+
+
 
 document.addEventListener('error', event => {
   if (event.target instanceof HTMLImageElement && event.target.classList.contains('item-image')) {
@@ -3763,15 +3537,7 @@ document.addEventListener('error', event => {
   }
 }, true);
 
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    const panel = document.getElementById('cart-panel');
-    if (panel?.classList.contains('show')) {
-      setCartOpen(false);
-      document.getElementById('cart-toggle')?.focus();
-    }
-  }
-});
+
 
 /* =========================================================
    LOAD REVIEWS
@@ -4238,6 +4004,7 @@ if (reviewForm) {
 
 updateStoreStatus();
 setInterval(updateStoreStatus, 30000);
+renderCart();
 
 loadReviews().catch(error => {
   console.error('Unexpected review loading error:', error);
