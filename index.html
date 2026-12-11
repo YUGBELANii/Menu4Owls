@@ -2281,7 +2281,7 @@ async function loadStorefrontBanners() {
       const slide = host.cloneNode(false);
       slide.hidden = false;
       slide.setAttribute('aria-label', banner.title || `Store announcement ${index + 1}`);
-      slide.dataset.theme = ['gold','blood','dark'].includes(banner.theme) ? banner.theme : 'gold';
+      slide.dataset.theme = ['gold','blood','dark','vyapione'].includes(banner.theme) ? banner.theme : 'gold';
 
       const inner = document.createElement('div');
       inner.className = 'diwali-banner-inner';
