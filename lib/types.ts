@@ -37,7 +37,7 @@ export type Banner = {
   title: string;
   content: string;
   image_url: string | null;
-  theme: "gold" | "blood" | "dark";
+  theme: "gold" | "blood" | "dark" | "vyapione";
   display_order: number;
   visible: boolean;
   starts_at: string | null;

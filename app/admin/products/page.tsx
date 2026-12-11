@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import type { Category, Product } from "@/lib/types";
+import { PRODUCT_IMAGES_ENABLED, assertProductImagesEnabled } from "@/lib/feature-flags";
 
 const BUCKET = "menu-images";
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -30,12 +31,19 @@ export default function AdminProductsPage() {
 
   async function load() {
     setLoading(true); setErr(null);
-    const [p, c] = await Promise.all([
-      supabase.from("products").select("id,name,price,category,image_url,description,available,created_at").order("name"),
-      supabase.from("categories").select("id,name,slug,sort_order").order("sort_order", { ascending: true }).order("name"),
-    ]);
-    if (p.error) setErr(p.error.message); else setProducts((p.data || []) as any);
-    if (!c.error) setCategories((c.data || []) as any);
+    const p = await supabase.from("products").select("id,name,price,category,image_url,description,available,created_at").order("name");
+    if (p.error) setErr(p.error.message);
+    const prods = (p.data || []) as any[];
+    setProducts(prods as any);
+    // Categories table may not exist in this project; fall back to product-derived categories.
+    const c = await supabase.from("categories").select("id,name,slug,sort_order").order("sort_order", { ascending: true }).order("name");
+    if (!c.error) {
+      setCategories((c.data || []) as any);
+    } else {
+      console.warn("Categories table unavailable; using product-derived categories.", c.error.message);
+      const derived = Array.from(new Set(prods.map((x: any) => String(x.category || "").trim()).filter(Boolean)));
+      setCategories(derived.map((name) => ({ id: name, name } as any)));
+    }
     setLoading(false);
   }
   useEffect(() => { load(); }, []); // eslint-disable-line
@@ -44,6 +52,7 @@ export default function AdminProductsPage() {
   function startEdit(p: Product) { setEditing(p); setName(p.name); setPrice(String(p.price)); setCategory(p.category || ""); setDescription(p.description || ""); setAvailable(p.available !== false); setImageFile(null); window.scrollTo({ top: 0, behavior: "smooth" }); }
 
   async function uploadImage(file: File) {
+    assertProductImagesEnabled();
     const allowed = ["image/jpeg","image/png","image/webp","image/gif"];
     if (!allowed.includes(file.type)) throw new Error("Please upload a JPG, PNG, WEBP or GIF image.");
     if (file.size > MAX_IMAGE) throw new Error("Image must be smaller than 5 MB.");
@@ -61,9 +70,13 @@ export default function AdminProductsPage() {
       const n = name.trim(); const pr = Number(price);
       if (!n) throw new Error("Name is required.");
       if (!Number.isFinite(pr) || pr < 0) throw new Error("Price must be a valid number.");
-      let image_url = editing?.image_url || null;
-      if (imageFile) image_url = await uploadImage(imageFile);
-      const payload: any = { name: n, price: pr, category: category.trim() || null, description: description.trim() || null, available, image_url };
+      const payload: any = { name: n, price: pr, category: category.trim() || null, description: description.trim() || null, available };
+      if (PRODUCT_IMAGES_ENABLED) {
+        let image_url = editing?.image_url || null;
+        if (imageFile) image_url = await uploadImage(imageFile);
+        payload.image_url = image_url;
+      }
+      // When images are disabled, do NOT send image_url so existing URLs remain untouched.
       if (editing) {
         const { error } = await supabase.from("products").update(payload).eq("id", editing.id);
         if (error) throw error;
@@ -105,7 +118,7 @@ export default function AdminProductsPage() {
   }
 
   return (
-    <AdminShell title="Products" subtitle="Manage menu items, availability, categories, and images.">
+    <AdminShell title="Products" subtitle={PRODUCT_IMAGES_ENABLED ? "Manage menu items, availability, categories, and images." : "Manage menu items, availability, and categories."}>
       {msg && <div className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{msg}</div>}
       {err && <div className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{err}</div>}
 
@@ -123,7 +136,9 @@ export default function AdminProductsPage() {
                 </div>
               </div>
               <div><label className="label">Description</label><textarea className="input min-h-24" value={description} onChange={e=>setDescription(e.target.value)} /></div>
-              <div><label className="label">Image {editing?.image_url ? "(leave empty to keep current)" : ""}</label><input className="input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>setImageFile(e.target.files?.[0] || null)} /></div>
+              {PRODUCT_IMAGES_ENABLED && (
+                <div><label className="label">Image {editing?.image_url ? "(leave empty to keep current)" : ""}</label><input className="input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>setImageFile(e.target.files?.[0] || null)} /></div>
+              )}
               <label className="flex items-center gap-2 text-sm text-[var(--muted)]"><input type="checkbox" className="h-4 w-4 accent-[#d4a853]" checked={available} onChange={e=>setAvailable(e.target.checked)} /> Available</label>
               <div className="flex gap-2">
                 <button className="btn-primary" disabled={busy} type="submit">{busy ? "Saving..." : editing ? "Update product" : "Add product"}</button>
@@ -163,7 +178,7 @@ export default function AdminProductsPage() {
                 {products.map(p => (
                   <div key={p.id} className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-3">
                     <div className="flex gap-3">
-                      {p.image_url ? <img src={p.image_url} alt={p.name} className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-[var(--bg-elev)]" />}
+                      {PRODUCT_IMAGES_ENABLED && (p.image_url ? <img src={p.image_url} alt={p.name} className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-[var(--bg-elev)]" />)}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -200,7 +215,7 @@ export default function AdminProductsPage() {
                       <tr key={p.id} className="border-b border-[var(--line)] align-top">
                         <td className="py-3 pr-3">
                           <div className="flex items-center gap-3">
-                            {p.image_url ? <img src={p.image_url} alt={p.name} className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-[var(--bg-elev)]" />}
+                            {PRODUCT_IMAGES_ENABLED && (p.image_url ? <img src={p.image_url} alt={p.name} className="h-12 w-12 rounded-lg object-cover" /> : <div className="h-12 w-12 rounded-lg bg-[var(--bg-elev)]" />)}
                             <div className="min-w-0"><div className="font-medium text-[var(--text)]">{p.name}</div>{p.description && <div className="max-w-xs truncate text-xs text-[var(--muted)]">{p.description}</div>}</div>
                           </div>
                         </td>

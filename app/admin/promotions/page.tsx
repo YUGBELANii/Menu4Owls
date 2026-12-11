@@ -89,6 +89,7 @@ export default function AdminPromotionsPage() {
                   <option value="gold">Gold</option>
                   <option value="blood">Blood / VyapiOne</option>
                   <option value="dark">Dark</option>
+                  <option value="vyapione">VyapiOne Brand</option>
                 </select></div>
               <div><label className="label">Display order</label><input className="input" type="number" value={displayOrder} onChange={e=>setDisplayOrder(Number(e.target.value))} /></div>
             </div>

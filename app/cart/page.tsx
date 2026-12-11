@@ -2,23 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { CartItem, FulfillmentType, StoreStatus } from "@/lib/types";
+import type { StoreStatus } from "@/lib/types";
 import { WHATSAPP_NUMBER } from "@/lib/config";
-import { buildWhatsAppMessage, cartCount, cartSubtotal, cartTotal, deliveryFeeFor, getOrCreateRequestId, hasInvalidChai, loadCart, loadFulfillment, saveCart, saveFulfillment } from "@/lib/cart";
+import { buildWhatsAppMessage, cartCount, cartSubtotal, cartTotal, deliveryFeeFor, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
+import { useCart } from "@/lib/use-cart";
+import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
 
 function formatMoney(n: number) { return `₹${Number(n).toFixed(2)}`; }
 
 export default function CartPage() {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [fulfillment, setFulfillment] = useState<FulfillmentType>("delivery");
+  const { cart, fulfillment, setFulfillment, changeQty, removeItem, clearCart } = useCart();
   const [status, setStatus] = useState<StoreStatus>({ is_open: false, is_late: false, message: "Checking store status..." });
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => { setCart(loadCart()); setFulfillment(loadFulfillment()); }, []);
-  useEffect(() => { saveCart(cart); }, [cart]);
-  useEffect(() => { saveFulfillment(fulfillment); }, [fulfillment]);
   useEffect(() => {
     (async () => {
       try {
@@ -28,9 +26,6 @@ export default function CartPage() {
       } catch {}
     })();
   }, []);
-
-  function changeQty(id: string, delta: number) { setCart(prev => prev.map(i => i.id === id ? { ...i, qty: i.qty + delta } : i).filter(i => i.qty > 0)); }
-  function removeItem(id: string) { setCart(prev => prev.filter(i => i.id !== id)); }
 
   const subtotal = cartSubtotal(cart);
   const fee = deliveryFeeFor(fulfillment);
@@ -93,7 +88,7 @@ export default function CartPage() {
           <section className="panel p-5 sm:p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Items ({cartCount(cart)})</h2>
-              {cart.length > 0 && <button className="text-sm text-red-300 hover:text-red-200" onClick={() => setCart([])}>Clear cart</button>}
+              {cart.length > 0 && <button className="text-sm text-red-300 hover:text-red-200" onClick={clearCart}>Clear cart</button>}
             </div>
             {cart.length === 0 ? (
               <div className="mt-6 rounded-xl border border-dashed border-[var(--line)] p-10 text-center">
@@ -104,7 +99,7 @@ export default function CartPage() {
               <div className="mt-6 space-y-4">
                 {cart.map((item) => (
                   <div key={item.id} className="flex gap-4 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
-                    {item.image_url ? <img src={item.image_url} alt={item.name} className="h-20 w-20 rounded-lg object-cover" /> : <div className="h-20 w-20 rounded-lg bg-[var(--bg-elev-2)]" />}
+                    {PRODUCT_IMAGES_ENABLED && (item.image_url ? <img src={item.image_url} alt={item.name} className="h-20 w-20 rounded-lg object-cover" /> : <div className="h-20 w-20 rounded-lg bg-[var(--bg-elev-2)]" />)}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <div>

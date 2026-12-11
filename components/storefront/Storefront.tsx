@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import "./storefront.css";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
-import type { Banner, CartItem, Category, Product, StoreStatus } from "@/lib/types";
-import { cartCount, loadCart, saveCart } from "@/lib/cart";
+import type { Banner, Category, Product, StoreStatus } from "@/lib/types";
+import { cartCount } from "@/lib/cart";
+import { useCart } from "@/lib/use-cart";
+import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
 
 const fallbackStatus: StoreStatus = { is_open: false, is_late: false, message: "Checking store status…" };
 
@@ -31,11 +33,8 @@ export default function Storefront() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const { cart, addItem } = useCart();
   const [weekly, setWeekly] = useState<any[] | null>(null);
-
-  useEffect(() => { setCart(loadCart()); }, []);
-  useEffect(() => { saveCart(cart); }, [cart]);
 
   async function loadStatus() {
     try {
@@ -58,14 +57,15 @@ export default function Storefront() {
       setLoading(true);
       setError(null);
       try {
-        const [pRes, cRes] = await Promise.all([
-          supabase.from("products").select("id,name,price,category,image_url,description,available").order("name"),
-          supabase.from("categories").select("id,name,slug,sort_order").order("sort_order", { ascending: true }).order("name"),
-        ]);
+        // Categories are derived from product.category (legacy behavior).
+        // Avoid querying a dedicated categories table that may not exist in this Supabase project.
+        const pRes = await supabase.from("products").select("id,name,price,category,image_url,description,available").order("name");
         if (pRes.error) throw pRes.error;
         if (!mounted) return;
-        setProducts((pRes.data || []) as Product[]);
-        if (!cRes.error) setCategories((cRes.data || []) as Category[]);
+        const prods = (pRes.data || []) as Product[];
+        setProducts(prods);
+        const derived = Array.from(new Set(prods.map(p => (p.category || "").trim()).filter(Boolean)));
+        setCategories(derived.map((name) => ({ id: name, name })));
       } catch (e: any) {
         if (!mounted) return;
         setError(e?.message || "Could not load the menu.");
@@ -121,11 +121,7 @@ export default function Storefront() {
   function addToCart(p: Product) {
     if (p.available === false) return;
     // IMPORTANT: add only. Do NOT open cart, do NOT navigate.
-    setCart(prev => {
-      const found = prev.find(i => i.id === p.id);
-      if (found) return prev.map(i => i.id === p.id ? { ...i, qty: i.qty + 1 } : i);
-      return [...prev, { id: p.id, name: p.name, price: Number(p.price), qty: 1, image_url: p.image_url }];
-    });
+    addItem({ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }, 1);
   }
 
   function scrollToCategory(name: string) {
@@ -264,7 +260,7 @@ export default function Storefront() {
 }
 
 function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
-  const imageUrl = typeof product.image_url === "string" && product.image_url.trim() ? safeImageUrl(product.image_url) : "";
+  const imageUrl = PRODUCT_IMAGES_ENABLED && typeof product.image_url === "string" && product.image_url.trim() ? safeImageUrl(product.image_url) : "";
   const canOrder = product.available !== false;
   const price = Number(product.price);
 

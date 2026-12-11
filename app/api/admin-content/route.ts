@@ -1,29 +1,43 @@
 import { NextResponse } from "next/server";
-import { getServiceSupabase } from "@/lib/supabase/admin";
+import { getAnonServerSupabase, getServiceSupabase } from "@/lib/supabase/admin";
 import { isAdminRequest } from "@/lib/server/admin-auth";
 
 export const dynamic = "force-dynamic";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function serverError(context: string, error: any) {
+  const message = String(error?.message || error || "Unknown error").slice(0, 500);
+  const code = typeof error?.code === "string" ? error.code : undefined;
+  console.error(`[admin-content] ${context}:`, { message, code });
+  // Keep response generic but not misleading; config errors are actionable.
+  if (message.includes("Missing SUPABASE_SERVICE_ROLE_KEY")) {
+    return NextResponse.json({ error: "Server is missing SUPABASE_SERVICE_ROLE_KEY configuration." }, { status: 500 });
+  }
+  return NextResponse.json({ error: "Could not load or save shared content." }, { status: 500 });
+}
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const type = url.searchParams.get("type");
   try {
-    const db = getServiceSupabase();
     if (type === "settings") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const db = getServiceSupabase();
       const { data, error } = await db.from("store_settings").select("*").eq("id", 1).single();
       if (error) throw error;
       return NextResponse.json({ settings: data });
     }
     if (type === "manage-banners") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const db = getServiceSupabase();
       const { data, error } = await db.from("banners").select("*").order("display_order").order("created_at");
       if (error) throw error;
       return NextResponse.json({ banners: data || [] });
     }
     if (type === "banners") {
+      // Public read: visible banners only. Uses anon key + RLS policy.
+      const db = getAnonServerSupabase();
       const now = Date.now();
       const { data, error } = await db.from("banners")
         .select("id,title,content,image_url,theme,display_order,created_at,starts_at,ends_at")
@@ -39,19 +53,25 @@ export async function GET(req: Request) {
       });
       return NextResponse.json({ banners: activeBanners });
     }
+    // Public store status (anon key is sufficient; RPC is granted to anon).
+    const db = getAnonServerSupabase();
     const { data, error } = await db.rpc("get_store_status");
     if (error) throw error;
     return NextResponse.json(data);
   } catch (error: any) {
-    console.error("Admin content GET failed:", String(error?.message || error).slice(0, 400));
-    return NextResponse.json({ error: "Could not load or save shared content." }, { status: 500 });
+    return serverError(`GET type=${type || "store-status"}`, error);
   }
 }
 
 async function handleMutate(req: Request) {
   if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
   const body = await req.json().catch(() => ({} as any));
-  const db = getServiceSupabase();
+  let db: ReturnType<typeof getServiceSupabase>;
+  try {
+    db = getServiceSupabase();
+  } catch (error: any) {
+    return serverError("mutate:init", error);
+  }
   try {
     if (body.type === "order-fulfillment") {
       if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid order ID is required." }, { status: 400 });
@@ -126,7 +146,7 @@ async function handleMutate(req: Request) {
       try { image = new URL(body.image_url); } catch { return NextResponse.json({ error: "Image URL must be a valid HTTPS URL." }, { status: 400 }); }
       if (image.protocol !== "https:" || image.username || image.password || image.hostname === "localhost" || image.hostname.endsWith(".local")) return NextResponse.json({ error: "Image URL must be a public HTTPS URL." }, { status: 400 });
     }
-    const theme = ["gold", "blood", "dark"].includes(body.theme) ? body.theme : "gold";
+    const theme = ["gold", "blood", "dark", "vyapione"].includes(body.theme) ? body.theme : "gold";
     const startsAt = body.starts_at ? new Date(body.starts_at) : null;
     const endsAt = body.ends_at ? new Date(body.ends_at) : null;
     if ((body.starts_at && !Number.isFinite(startsAt?.getTime())) || (body.ends_at && !Number.isFinite(endsAt?.getTime())) || (startsAt && endsAt && endsAt <= startsAt)) {
@@ -138,8 +158,7 @@ async function handleMutate(req: Request) {
     if (error) throw error;
     return NextResponse.json({ banner: data });
   } catch (error: any) {
-    console.error("Admin content request failed:", String(error?.message || error).slice(0, 400));
-    return NextResponse.json({ error: "Could not load or save shared content." }, { status: 500 });
+    return serverError(`mutate type=${(body as any)?.type || "unknown"}`, error);
   }
 }
 

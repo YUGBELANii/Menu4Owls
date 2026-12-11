@@ -65,29 +65,29 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unexpected response from the order service." }, { status: 502 });
     }
 
-    // The RPC returns the persisted total (delivery-default pricing). Adjust for fulfillment.
-    // If total is missing, fall back to reading the order row.
-    let baseTotal = Number(result.total);
-    if (!Number.isFinite(baseTotal)) {
-      const read = await fetch(`${url}/rest/v1/orders?id=eq.${encodeURIComponent(result.order_id)}&select=total,subtotal,delivery_fee`, {
-        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
-        cache: "no-store",
-      });
-      const rows = await read.json().catch(() => null);
-      const row = Array.isArray(rows) ? rows[0] : null;
-      baseTotal = Number(row?.total);
-      if (!Number.isFinite(baseTotal) && Number.isFinite(Number(row?.subtotal))) {
-        // assume legacy default delivery fee 20 was applied
-        baseTotal = Number(row.subtotal) + 20;
-      }
+    // The RPC intentionally returns only order_id/token/status (including
+    // idempotent retries). Read the trusted persisted subtotal/discount instead
+    // of relying on a nonexistent result.total field.
+    const orderLookup = await fetch(
+      `${url}/rest/v1/orders?id=eq.${encodeURIComponent(result.order_id)}&select=id,subtotal,discount`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }, cache: "no-store" }
+    );
+    const orderRows = await orderLookup.json().catch(() => null);
+    const savedOrder = Array.isArray(orderRows) ? orderRows[0] : null;
+    const subtotal = Number(savedOrder?.subtotal);
+    const discount = Number(savedOrder?.discount ?? 0);
+    if (!orderLookup.ok || !savedOrder || !Number.isFinite(subtotal) || !Number.isFinite(discount)) {
+      console.error("Could not read persisted order pricing:", { orderId: result.order_id, status: orderLookup.status });
+      return NextResponse.json({
+        error: "Order created, but its pricing could not be verified. Please contact the shop before retrying.",
+        order_id: result.order_id,
+        token: result.token,
+        status: result.status,
+      }, { status: 502 });
     }
-    if (!Number.isFinite(baseTotal)) {
-      console.error("Order total unavailable for fulfillment adjustment", { orderId: result.order_id });
-      return NextResponse.json({ error: "Order created, but pricing could not be confirmed. Please contact support with your order token." , order_id: result.order_id, token: result.token, status: result.status }, { status: 502 });
-    }
+    const finalTotal = Math.max(0, subtotal - discount + deliveryFee);
 
     // Persist fulfillment and recalculate fee server-side. Idempotent for retries.
-    const finalTotal = baseTotal - 20 + deliveryFee;
     const orderUpdate = await fetch(`${url}/rest/v1/orders?id=eq.${encodeURIComponent(result.order_id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, Prefer: "return=minimal" },
@@ -97,10 +97,14 @@ export async function POST(req: Request) {
     if (!orderUpdate.ok) {
       const updateError = await orderUpdate.text().catch(() => "");
       console.error("Could not persist order fulfillment:", orderUpdate.status, updateError.slice(0, 400));
-      return NextResponse.json({ error: "Order created, but fulfillment details could not be saved. Please retry checkout.", order_id: result.order_id, token: result.token }, { status: 502 });
+      return NextResponse.json({
+        error: "Order created, but fulfillment details could not be saved. Please contact the shop before retrying.",
+        order_id: result.order_id,
+        token: result.token,
+      }, { status: 502 });
     }
 
-    // Best-effort push
+    // Best-effort push (use persisted/verified total)
     try {
       const { sendNewOrderPush } = await import("@/lib/server/push");
       await sendNewOrderPush({ order_id: result.order_id, order_token: result.token, total: finalTotal });
