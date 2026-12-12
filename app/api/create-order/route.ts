@@ -74,9 +74,19 @@ export async function POST(req: Request) {
     );
     const orderRows = await orderLookup.json().catch(() => null);
     const savedOrder = Array.isArray(orderRows) ? orderRows[0] : null;
-    const subtotal = Number(savedOrder?.subtotal);
-    const discount = Number(savedOrder?.discount ?? 0);
-    if (!orderLookup.ok || !savedOrder || !Number.isFinite(subtotal) || !Number.isFinite(discount)) {
+    const rawSubtotal = savedOrder?.subtotal;
+    const rawDiscount = savedOrder?.discount;
+    const subtotal = typeof rawSubtotal === "number" ? rawSubtotal : typeof rawSubtotal === "string" && rawSubtotal.trim() !== "" ? Number(rawSubtotal) : NaN;
+    const discount = rawDiscount == null || rawDiscount === "" ? 0 : typeof rawDiscount === "number" ? rawDiscount : typeof rawDiscount === "string" ? Number(rawDiscount) : NaN;
+    const hasValidPricing = orderLookup.ok
+      && !!savedOrder
+      && rawSubtotal !== null
+      && rawSubtotal !== undefined
+      && Number.isFinite(subtotal)
+      && Number.isFinite(discount)
+      && subtotal >= 0
+      && discount >= 0;
+    if (!hasValidPricing) {
       console.error("Could not read persisted order pricing:", { orderId: result.order_id, status: orderLookup.status });
       return NextResponse.json({
         error: "Order created, but its pricing could not be verified. Please contact the shop before retrying.",
