@@ -110,7 +110,7 @@ export async function GET(req: Request) {
         return NextResponse.json({ error: "Start date must be before end date." }, { status: 400 });
       }
       const db = getServiceSupabase();
-      let q: any = db.from("orders").select("id,total,status,source,order_source,channel,created_at").order("created_at", { ascending: true });
+      let q: any = db.from("orders").select("id,total,status,source,created_at").order("created_at", { ascending: true });
       if (from) q = q.gte("created_at", new Date(`${from}T00:00:00+05:30`).toISOString());
       if (to) q = q.lt("created_at", new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86400000).toISOString());
       const rows: any[] = [];
@@ -125,7 +125,7 @@ export async function GET(req: Request) {
       const revenue = completed.reduce((sum, o) => sum + Number(o.total || 0), 0);
       const totals = new Map<string, number>();
       for (const row of completed) {
-        const label = String(row.source || row.order_source || row.channel || "Source not recorded");
+        const label = String(row.source || "Source not recorded");
         totals.set(label, (totals.get(label) || 0) + Number(row.total || 0));
       }
       const sources = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([label, total]) => ({ label, total }));
