@@ -26,7 +26,7 @@ export default function AdminPromotionsPage() {
   const [err, setErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<Banner | null>(null);
   const [title, setTitle] = useState(""); const [content, setContent] = useState("");
-  const [imageUrl, setImageUrl] = useState(""); const [theme, setTheme] = useState<"gold"|"blood"|"dark">("gold");
+  const [imageUrl, setImageUrl] = useState(""); const [theme, setTheme] = useState<"gold"|"blood"|"dark"|"vyapione">("gold");
   const [visible, setVisible] = useState(true); const [displayOrder, setDisplayOrder] = useState(0);
   const [startsAt, setStartsAt] = useState(""); const [endsAt, setEndsAt] = useState("");
   const [busy, setBusy] = useState(false);

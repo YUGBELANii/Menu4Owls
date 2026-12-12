@@ -152,7 +152,7 @@ export default function Storefront() {
           <div className="container announcement-wrap" aria-label="Store announcement">
             <div style={{ display: "grid", gap: 12 }}>
               {banners.map((b) => (
-                <section key={b.id} className={`announcement ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : ""}`}>
+                <section key={b.id} className={`announcement ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : ""}`}>
                   <p className="ann-kicker">Announcement</p>
                   <h2>{b.title}</h2>
                   {b.content && <p>{b.content}</p>}
