@@ -120,7 +120,9 @@ test('shared AdminAuthGate verifies admin access and AdminShell remains presenta
   assert.match(layout, /AdminAuthGate/);
   assert.match(shell, /useAdminAuth/);
   assert.doesNotMatch(shell, /getSession|onAuthStateChange|Loading admin/);
-});test('notifications-admin uses shared getAdminUser and keeps cron secret separate/fail-closed', () => {
+});
+
+test('notifications-admin uses shared getAdminUser and keeps cron secret separate/fail-closed', () => {
   const route = read('app/api/notifications-admin/route.ts');
   assert.match(route, /import \{ getAdminUser \} from "@\/lib\/server\/admin-auth"/);
   assert.match(route, /hasValidCronSecret/);
