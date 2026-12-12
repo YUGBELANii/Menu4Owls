@@ -115,7 +115,7 @@ test('shared AdminAuthGate verifies admin access and AdminShell remains presenta
   const layout = read('app/admin/layout.tsx');
   assert.match(gate, /\\/api\\/admin-content\\?type=settings/);
   assert.match(gate, /Access denied/);
-  assert.match(gate, /if \\(authState === "loading"\\)/);
+  assert.match(gate, /if \(authState === "loading"\)/);
   assert.match(gate, /onAuthStateChange/);
   assert.match(layout, /AdminAuthGate/);
   assert.match(shell, /useAdminAuth/);
