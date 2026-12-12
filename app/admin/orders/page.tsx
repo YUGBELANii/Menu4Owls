@@ -31,13 +31,23 @@ export default function AdminOrdersPage() {
 
   async function load() {
     setLoading(true); setErr(null);
-    const [oRes, pRes] = await Promise.all([
-      supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(200),
-      supabase.from("products").select("id,name,price,available,category").order("name"),
-    ]);
-    if (oRes.error) setErr(oRes.error.message); else setOrders((oRes.data || []) as any);
-    if (!pRes.error) setProducts((pRes.data || []) as any);
-    setLoading(false);
+    try {
+      const headers = await authHeader();
+      const [oRes, pRes] = await Promise.all([
+        fetch("/api/admin-content?type=orders", { headers, cache: "no-store" }),
+        fetch("/api/admin-content?type=products", { headers, cache: "no-store" }),
+      ]);
+      const oData = await oRes.json().catch(() => null);
+      const pData = await pRes.json().catch(() => null);
+      if (!oRes.ok) throw new Error(oData?.error || "Could not load orders.");
+      if (!pRes.ok) throw new Error(pData?.error || "Could not load products.");
+      setOrders((oData?.orders || []) as any);
+      setProducts((pData?.products || []) as any);
+    } catch (e: any) {
+      setErr(e?.message || "Could not load orders.");
+    } finally {
+      setLoading(false);
+    }
   }
   useEffect(() => { load(); }, []); // eslint-disable-line
 
@@ -70,22 +80,17 @@ export default function AdminOrdersPage() {
       if (!mPhone.trim()) throw new Error("Customer phone is required.");
       if (items.length === 0) throw new Error("Select at least one item.");
       const requestId = crypto.randomUUID();
-      const { data, error } = await supabase.rpc("create_manual_order_with_token", {
+      const { data, error } = await supabase.rpc("create_manual_order_with_token_v2", {
         p_request_id: requestId,
         p_customer_name: mName.trim(),
         p_customer_phone: mPhone.trim(),
         p_source: mSource,
         p_items: items,
         p_policy_accepted: true,
+        p_fulfillment_type: mFulfillment,
       });
       if (error) throw error;
-      // apply fulfillment if takeout (RPC defaults delivery)
-      if (mFulfillment === "takeout" && data?.order_id) {
-        const res = await fetch("/api/admin-content", { method: "POST", headers: await authHeader(), body: JSON.stringify({ type: "order-fulfillment", id: data.order_id, fulfillment_type: "takeout" }) });
-        const d = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(d?.error || "Order created but fulfillment could not be set to takeout.");
-      }
-      setMsg(`Manual order created. Token: ${data?.token || "N/A"}`);
+      setMsg(`Manual ${mFulfillment} order created. Token: ${data?.token || "N/A"}`);
       setMName(""); setMPhone(""); setMItems({});
       await load();
     } catch (e: any) { setErr(e?.message || "Could not create manual order."); }

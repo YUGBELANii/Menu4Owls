@@ -64,3 +64,32 @@
 - Confirm VAPID/cron secrets if push enabled.
 - Perform real-browser/mobile QA and controlled staging checkout.
 - Review `offers`/`offer_rewards` grants/RLS in Supabase.
+
+## Hardening pass addendum
+
+### New migrations (created, NOT applied)
+1. `supabase/migrations/20261212000100_banner_theme_vyapione.sql`
+   - Purpose: align DB `banners_theme_allowed` constraint with app support for `vyapione`.
+   - Safe/idempotent pattern (drops/recreates named constraint). No data changes.
+   - Apply before relying on VyapiOne banner save/edit in environments with old constraint.
+2. `supabase/migrations/20261212000200_manual_order_atomic_fulfillment.sql`
+   - Purpose: atomic manual order creation with fulfillment (`create_manual_order_with_token_v2`).
+   - Additive; keeps old function. No existing data changes.
+   - **Required before deploying admin UI that calls `create_manual_order_with_token_v2`.**
+
+### Rate limiting
+- App now has best-effort per-instance in-memory checkout throttling (429 + Retry-After).
+- For real distributed protection on Vercel serverless, configure platform WAF/edge rate limiting or shared KV/Redis limiter (requires infra/credentials).
+
+### Pre-deploy checks for this pass
+- Confirm admin push subscription requires allowlisted admin (unauth/non-admin gets 403).
+- Confirm customer push register still works (public) and unsubscribe requires matching subscription keys.
+- Confirm manual delivery/takeout creation works after RPC v2 migration is applied.
+- Confirm banner save/edit with `vyapione` works after theme migration is applied.
+- Confirm checkout still creates orders and returns 429 only under abuse.
+
+### Final security pass addendum
+- Dashboard/finance reads require protected admin-content endpoints (`dashboard-metrics`, `finance-report`).
+- Product image uploads require protected `POST /api/admin-upload` and server-side `SUPABASE_SERVICE_ROLE_KEY`.
+- Review/apply (after live audit): `20261212000300_storage_menu_images_admin_policies.sql`, `20261212000400_rls_orders_products_admin_hardening.sql`. Do not apply blindly.
+- Confirm live `menu-images` bucket read access remains compatible with existing public storefront URLs.

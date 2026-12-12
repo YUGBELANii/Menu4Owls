@@ -15,11 +15,13 @@ const nav = [
   { href: "/admin/finance", label: "Finance" },
 ];
 
+type AuthState = "loading" | "signed_out" | "authorized" | "forbidden";
+
 export default function AdminShell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle?: string }) {
   const supabase = getBrowserSupabase();
   const pathname = usePathname();
-  const [loading, setLoading] = useState(true);
-  const [session, setSession] = useState<any>(null);
+  const [authState, setAuthState] = useState<AuthState>("loading");
+  const [sessionEmail, setSessionEmail] = useState<string>("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -28,8 +30,39 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
 
   useEffect(() => {
     let mounted = true;
-    supabase.auth.getSession().then(({ data }) => { if (mounted) { setSession(data.session); setLoading(false); } });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); setLoading(false); });
+
+    async function verifySession(session: any) {
+      if (!session?.access_token) {
+        if (!mounted) return;
+        setSessionEmail("");
+        setAuthState("signed_out");
+        return;
+      }
+      // UX gate only: server-side API/database authorization remains mandatory.
+      try {
+        const res = await fetch("/api/admin-content?type=settings", {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          cache: "no-store",
+        });
+        if (!mounted) return;
+        setSessionEmail(typeof session.user?.email === "string" ? session.user.email : "");
+        setAuthState(res.ok ? "authorized" : "forbidden");
+      } catch {
+        if (!mounted) return;
+        setSessionEmail(typeof session.user?.email === "string" ? session.user.email : "");
+        setAuthState("forbidden");
+      }
+    }
+
+    async function init() {
+      const { data } = await supabase.auth.getSession();
+      await verifySession(data.session);
+    }
+    init();
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+      void verifySession(s);
+    });
     return () => { mounted = false; sub.subscription.unsubscribe(); };
   }, [supabase]);
 
@@ -37,7 +70,7 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
   useEffect(() => {
     const el = navRef.current?.querySelector<HTMLElement>('[data-active="true"]');
     if (el) el.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [pathname]);
+  }, [pathname, authState]);
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
@@ -46,11 +79,16 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
     if (error) setError(error.message);
     setBusy(false);
   }
-  async function logout() { await supabase.auth.signOut(); }
+  async function logout() {
+    setError(null);
+    await supabase.auth.signOut();
+    setAuthState("signed_out");
+    setSessionEmail("");
+  }
 
-  if (loading) return <div className="min-h-screen bg-[var(--bg)] p-8 text-[var(--muted)]">Loading admin...</div>;
+  if (authState === "loading") return <div className="min-h-screen bg-[var(--bg)] p-8 text-[var(--muted)]">Loading admin...</div>;
 
-  if (!session) {
+  if (authState === "signed_out") {
     return (
       <div className="min-h-screen bg-[var(--bg)] px-4 py-10">
         <div className="mx-auto max-w-md panel p-6 sm:p-7">
@@ -69,6 +107,24 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
     );
   }
 
+  if (authState === "forbidden") {
+    return (
+      <div className="min-h-screen bg-[var(--bg)] px-4 py-10">
+        <div className="mx-auto max-w-md panel p-6 sm:p-7">
+          <Link href="/" className="text-sm text-[var(--gold)] hover:underline">← Back to site</Link>
+          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Owlz Corner · Management</p>
+          <h1 className="mt-2 font-display text-3xl text-[var(--text)]">Access denied</h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">This account is signed in but is not authorized for Owl&apos;z Corner admin access.</p>
+          {sessionEmail && <p className="mt-3 text-sm text-[var(--muted)]">Signed in as <span className="text-[var(--text)]">{sessionEmail}</span>.</p>}
+          <div className="mt-6 flex gap-3">
+            <button onClick={logout} className="btn-primary">Sign out</button>
+            <Link href="/" className="btn-secondary">Go to site</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(28,26,23,0.96)] backdrop-blur">
@@ -77,7 +133,7 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
             <img src="/OwlzLogo.png" alt="Owl'z Corner" className="h-9 w-9 shrink-0 rounded-full border border-[var(--line)] object-cover" />
             <div className="min-w-0">
               <div className="font-display text-lg leading-tight text-[var(--gold)] sm:text-xl">Owl&apos;z Corner</div>
-              <div className="truncate text-[11px] text-[var(--muted)] sm:text-xs">{session.user?.email}</div>
+              <div className="truncate text-[11px] text-[var(--muted)] sm:text-xs">{sessionEmail}</div>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">

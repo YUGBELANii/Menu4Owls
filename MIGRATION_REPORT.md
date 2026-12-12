@@ -209,3 +209,44 @@ Ported/handled:
 - Admin allowlist duplication (env vs DB RPC) unresolved.
 - `offers`/`offer_rewards` RLS/grants need live inspection.
 - Legacy CJS tests have pre-existing failures on main baseline (not migration regressions).
+
+## 15. Bug-fix / security hardening pass (this session)
+
+### Issues addressed (code + tests)
+1. **Admin push notification authorization (critical):** `push-subscribe` now requires server-side admin allowlist auth (`getAdminUser`) before service-role upsert to `admin_push_subscriptions`; non-admin/unauthenticated rejected. `push-unsubscribe` now requires endpoint+keys match (prevents endpoint-only deletion of another customer subscription). `push-register` remains public for customer subscriptions but has strict payload validation.
+2. **VyapiOne banner DB constraint mismatch (high):** added additive migration `supabase/migrations/20261212000100_banner_theme_vyapione.sql` (NOT applied). App/API already accepted `vyapione`.
+3. **Manual takeout atomicity (high):** added additive RPC `create_manual_order_with_token_v2` migration (`supabase/migrations/20261212000200_manual_order_atomic_fulfillment.sql`, NOT applied). Admin UI now calls v2 with `p_fulfillment_type` in one atomic RPC; removed two-step create-then-patch flow.
+4. **Admin fulfillment pricing consistency (high):** admin fulfillment update now uses shared `lib/order-pricing.ts` rule `max(0, subtotal-discount+deliveryFee)` with persisted-value validation.
+5. **Admin categories missing table (medium):** admin products page now derives categories from `products.category` only; removed `public.categories` table CRUD.
+6. **Checkout order-spam protection (high, partial):** added best-effort per-instance in-memory IP rate limit (20/5min) returning 429 + Retry-After. Not distributed.
+
+### Files changed (main)
+- `app/api/push-subscribe/route.ts`, `app/api/push-unsubscribe/route.ts`, `app/api/push-register/route.ts`, `lib/server/admin-auth.ts`
+- `app/api/create-order/route.ts`, `lib/order-pricing.ts`, `lib/server/rate-limit.ts`
+- `app/api/admin-content/route.ts`
+- `app/admin/orders/page.tsx`, `app/admin/products/page.tsx`
+- `tests/checkout-regression.test.js` (harness updated for new route imports), `tests/migration-hardening.test.js` (new)
+- `supabase/migrations/20261212000100_banner_theme_vyapione.sql` (new, not applied)
+- `supabase/migrations/20261212000200_manual_order_atomic_fulfillment.sql` (new, not applied)
+- docs updated
+
+### Verification (actual)
+- `npx tsc --noEmit` PASS
+- `npm run lint` PASS (pre-existing warnings only)
+- `npm run test:checkout-regression` PASS (11/11)
+- `node --test tests/migration-hardening.test.js` PASS (15/15)
+- `npm run build` PASS
+
+### Not done / blocked
+- No migrations applied to production.
+- No live Supabase integration/E2E (auth, real RPC v2, banner constraint, push tables, RLS/grants).
+- Distributed rate limiting not configured (needs Vercel WAF/Edge or shared KV/Redis + credentials).
+- `offers`/`offer_rewards` grants/RLS still unverified.
+
+## 16. Final security pass (admin reads + storage)
+
+- Moved dashboard/finance order metrics reads behind protected `admin-content` endpoints (`dashboard-metrics`, `finance-report`) with shared admin auth and server-side service-role reads after auth.
+- Moved product image upload behind protected `POST /api/admin-upload` (admin auth, MIME/size validation, service-role storage upload).
+- Added proposal migrations (NOT applied): `20261212000300_storage_menu_images_admin_policies.sql`, `20261212000400_rls_orders_products_admin_hardening.sql`.
+- Verification: tsc PASS, lint PASS (existing warnings), checkout regression PASS (11/11), migration-hardening PASS (15/15), admin-auth-consolidation PASS (8/8), admin-data-access PASS (5/5), build PASS.
+- Unverified live: Supabase RLS/grants, storage bucket policies/config, and whether proposed migrations conflict with live policies.

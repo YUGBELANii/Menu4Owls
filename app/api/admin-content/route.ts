@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAnonServerSupabase, getServiceSupabase } from "@/lib/supabase/admin";
 import { isAdminRequest } from "@/lib/server/admin-auth";
+import { computeOrderTotal } from "@/lib/order-pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,103 @@ export async function GET(req: Request) {
       const { data, error } = await db.from("banners").select("*").order("display_order").order("created_at");
       if (error) throw error;
       return NextResponse.json({ banners: data || [] });
+    }
+    if (type === "products") {
+      if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const db = getServiceSupabase();
+      const { data, error } = await db.from("products").select("id,name,price,category,image_url,description,available,created_at").order("name");
+      if (error) throw error;
+      return NextResponse.json({ products: data || [] });
+    }
+    if (type === "orders") {
+      if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const db = getServiceSupabase();
+      const { data, error } = await db.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return NextResponse.json({ orders: data || [] });
+    }
+    if (type === "dashboard-metrics") {
+      if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const db = getServiceSupabase();
+      async function countRows(table: string, filters: Array<[string, string, any]> = []) {
+        let query: any = db.from(table).select("id", { count: "exact", head: true });
+        for (const [method, column, value] of filters) query = query[method](column, value);
+        const res = await query;
+        if (res.error) throw res.error;
+        return res.count ?? 0;
+      }
+      async function loadRevenue() {
+        let total = 0; let count = 0;
+        for (let offset = 0; ; offset += 500) {
+          const { data, error } = await db.from("orders").select("total").eq("status", "completed").order("created_at", { ascending: true }).range(offset, offset + 499);
+          if (error) throw error;
+          for (const row of data || []) { total += Number((row as any).total) || 0; count++; }
+          if (!data || data.length < 500) break;
+        }
+        return { total, count };
+      }
+      const [ordersTotal, pending, completed, cancelled, productsTotal, productsAvailable, notifAccepted, notifRefused, notifSubscribed, revenue] = await Promise.all([
+        countRows("orders"),
+        countRows("orders", [["eq", "status", "pending"]]),
+        countRows("orders", [["eq", "status", "completed"]]),
+        countRows("orders", [["in", "status", ["cancelled", "rejected"]]]),
+        countRows("products"),
+        countRows("products", [["eq", "available", true]]),
+        countRows("customer_notification_preferences", [["eq", "preference", "accepted"]]),
+        countRows("customer_notification_preferences", [["eq", "preference", "refused"]]),
+        countRows("push_subscriptions", [["eq", "active", true]]),
+        loadRevenue(),
+      ]);
+      return NextResponse.json({
+        metrics: {
+          ordersTotal, pending, completed, cancelled,
+          productsTotal, productsAvailable,
+          revenue: revenue.total,
+          avgOrder: revenue.count ? revenue.total / revenue.count : 0,
+          notifAccepted, notifRefused, notifSubscribed,
+        },
+      });
+    }
+    if (type === "finance-report") {
+      if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const from = (url.searchParams.get("from") || "").trim();
+      const to = (url.searchParams.get("to") || "").trim();
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      const isValidDate = (v: string) => {
+        if (!datePattern.test(v)) return false;
+        const [y, m, d] = v.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+      };
+      if ((from && !isValidDate(from)) || (to && !isValidDate(to))) {
+        return NextResponse.json({ error: "Invalid date filter." }, { status: 400 });
+      }
+      if (from && to && from > to) {
+        return NextResponse.json({ error: "Start date must be before end date." }, { status: 400 });
+      }
+      const db = getServiceSupabase();
+      let q: any = db.from("orders").select("id,total,status,source,order_source,channel,created_at").order("created_at", { ascending: true });
+      if (from) q = q.gte("created_at", new Date(`${from}T00:00:00+05:30`).toISOString());
+      if (to) q = q.lt("created_at", new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86400000).toISOString());
+      const rows: any[] = [];
+      const ids = new Set<string>();
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await q.range(offset, offset + 499);
+        if (error) throw error;
+        for (const row of data || []) if (row.id && !ids.has(String(row.id))) { ids.add(String(row.id)); rows.push(row); }
+        if (!data || data.length < 500) break;
+      }
+      const completed = rows.filter(o => o.status === "completed");
+      const revenue = completed.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const totals = new Map<string, number>();
+      for (const row of completed) {
+        const label = String(row.source || row.order_source || row.channel || "Source not recorded");
+        totals.set(label, (totals.get(label) || 0) + Number(row.total || 0));
+      }
+      const sources = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([label, total]) => ({ label, total }));
+      return NextResponse.json({
+        report: { revenue, completedCount: completed.length, totalCount: rows.length, sources },
+      });
     }
     if (type === "banners") {
       // Public read: visible banners only. Uses anon key + RLS policy.
@@ -76,11 +174,22 @@ async function handleMutate(req: Request) {
     if (body.type === "order-fulfillment") {
       if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid order ID is required." }, { status: 400 });
       if (!["delivery", "takeout"].includes(body.fulfillment_type)) return NextResponse.json({ error: "Fulfillment must be delivery or takeout." }, { status: 400 });
-      const { data: current, error: readError } = await db.from("orders").select("id,subtotal").eq("id", body.id).maybeSingle();
+      const { data: current, error: readError } = await db.from("orders").select("id,subtotal,discount").eq("id", body.id).maybeSingle();
       if (readError) throw readError;
       if (!current) return NextResponse.json({ error: "Order not found." }, { status: 404 });
-      const deliveryFee = body.fulfillment_type === "delivery" ? 20 : 0;
-      const { data, error } = await db.from("orders").update({ fulfillment_type: body.fulfillment_type, delivery_fee: deliveryFee, total: Number((current as any).subtotal || 0) + deliveryFee }).eq("id", body.id).select("id,fulfillment_type,delivery_fee,total").single();
+      const pricing = computeOrderTotal({
+        subtotal: (current as any).subtotal,
+        discount: (current as any).discount,
+        fulfillmentType: body.fulfillment_type,
+      });
+      if ("error" in pricing) {
+        return NextResponse.json({ error: "Order pricing data is invalid; fulfillment was not changed." }, { status: 409 });
+      }
+      const { data, error } = await db.from("orders")
+        .update({ fulfillment_type: body.fulfillment_type, delivery_fee: pricing.deliveryFee, total: pricing.total })
+        .eq("id", body.id)
+        .select("id,fulfillment_type,delivery_fee,total")
+        .single();
       if (error) throw error;
       return NextResponse.json({ order: data });
     }
@@ -126,6 +235,41 @@ async function handleMutate(req: Request) {
       const result = await db.rpc("get_store_status");
       if (result.error) throw result.error;
       return NextResponse.json(result.data);
+    }
+    if (body.type === "product") {
+      if (req.method === "DELETE") {
+        if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid product ID is required." }, { status: 400 });
+        const { error } = await db.from("products").delete().eq("id", body.id);
+        if (error) throw error;
+        return NextResponse.json({ ok: true });
+      }
+      const name = String(body.name || "").trim();
+      const price = Number(body.price);
+      const category = String(body.category || "").trim();
+      const description = String(body.description || "").trim();
+      const available = body.available !== false;
+      if (!name || name.length > 160) return NextResponse.json({ error: "Product name is required (max 160 chars)." }, { status: 400 });
+      if (!Number.isFinite(price) || price < 0 || price > 100000) return NextResponse.json({ error: "Price must be a valid non-negative number." }, { status: 400 });
+      if (category.length > 80) return NextResponse.json({ error: "Category is too long." }, { status: 400 });
+      if (description.length > 1000) return NextResponse.json({ error: "Description is too long." }, { status: 400 });
+      const payload: any = { name, price, category: category || null, description: description || null, available };
+      if (Object.prototype.hasOwnProperty.call(body, "image_url")) {
+        if (body.image_url === null || body.image_url === "") payload.image_url = null;
+        else if (typeof body.image_url === "string" && /^https:\/\//i.test(body.image_url) && body.image_url.length <= 2048) payload.image_url = body.image_url;
+        else return NextResponse.json({ error: "Image URL must be a valid HTTPS URL." }, { status: 400 });
+      }
+      if (req.method === "POST") {
+        const { data, error } = await db.from("products").insert(payload).select("id,name,price,category,image_url,description,available,created_at").single();
+        if (error) throw error;
+        return NextResponse.json({ product: data });
+      }
+      if (req.method === "PATCH") {
+        if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid product ID is required." }, { status: 400 });
+        const { data, error } = await db.from("products").update(payload).eq("id", body.id).select("id,name,price,category,image_url,description,available,created_at").single();
+        if (error) throw error;
+        return NextResponse.json({ product: data });
+      }
+      return NextResponse.json({ error: "Method not supported." }, { status: 405 });
     }
     if (body.type !== "banner") return NextResponse.json({ error: "Invalid content type." }, { status: 400 });
     // banner create/update/delete

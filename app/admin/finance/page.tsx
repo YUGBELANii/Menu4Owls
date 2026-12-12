@@ -12,32 +12,27 @@ export default function AdminFinancePage() {
   const [to, setTo] = useState("");
   const [status, setStatus] = useState("Loading saved order records…");
   const [revenue, setRevenue] = useState(0);
-  const [sources, setSources] = useState<[string, number][]>([]);
+  const [sources, setSources] = useState<{ label: string; total: number }[]>([]);
 
   async function run() {
     try {
       if (from && to && from > to) { setStatus("Start date must be before end date."); return; }
       setStatus("Loading saved order records…");
-      let q: any = supabase.from("orders").select("*").order("created_at", { ascending: true });
-      if (from) q = q.gte("created_at", new Date(`${from}T00:00:00+05:30`).toISOString());
-      if (to) q = q.lt("created_at", new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86400000).toISOString());
-      const rows: any[] = [];
-      const ids = new Set<string>();
-      for (let offset = 0; ; offset += 500) {
-        const { data, error } = await q.range(offset, offset + 499);
-        if (error) throw error;
-        for (const row of data || []) if (row.id && !ids.has(String(row.id))) { ids.add(String(row.id)); rows.push(row); }
-        if (!data || data.length < 500) break;
-      }
-      const completed = rows.filter(o => o.status === "completed");
-      setRevenue(completed.reduce((sum, o) => sum + Number(o.total || 0), 0));
-      const totals = new Map<string, number>();
-      for (const row of completed) {
-        const label = String(row.source || row.order_source || row.channel || "Source not recorded");
-        totals.set(label, (totals.get(label) || 0) + Number(row.total || 0));
-      }
-      setSources([...totals.entries()].sort((a,b) => b[1]-a[1]));
-      setStatus(`${completed.length} completed order(s) among ${rows.length} unique records.`);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const params = new URLSearchParams({ type: "finance-report" });
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      const res = await fetch(`/api/admin-content?${params.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not load finance records.");
+      const report = data?.report || { revenue: 0, completedCount: 0, totalCount: 0, sources: [] };
+      setRevenue(Number(report.revenue || 0));
+      setSources(Array.isArray(report.sources) ? report.sources : []);
+      setStatus(`${report.completedCount ?? 0} completed order(s) among ${report.totalCount ?? 0} unique records.`);
     } catch (e: any) {
       console.error(e);
       setStatus(`Could not load finance records: ${e.message}`);
@@ -67,10 +62,10 @@ export default function AdminFinancePage() {
           <h3 className="mt-6 font-semibold">By source</h3>
           <div className="mt-3 space-y-2">
             {sources.length === 0 && <p className="text-sm text-[var(--muted)]">No completed order revenue in this period.</p>}
-            {sources.map(([label, total]) => (
-              <div key={label} className="flex flex-col gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-[var(--muted)]">{label}</span>
-                <strong className="break-words text-[var(--text)]">{money(total)}</strong>
+            {sources.map((s) => (
+              <div key={s.label} className="flex flex-col gap-1 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <span className="text-[var(--muted)]">{s.label}</span>
+                <strong className="break-words text-[var(--text)]">{money(s.total)}</strong>
               </div>
             ))}
           </div>

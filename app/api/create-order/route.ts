@@ -1,10 +1,23 @@
 import { NextResponse } from "next/server";
 import { createOrderSchema } from "@/lib/validation/order";
 import { getServerEnv } from "@/lib/supabase/admin";
+import { computeOrderTotal, getDeliveryFee } from "@/lib/order-pricing";
+import { checkRateLimit, getClientIp } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  // Best-effort abuse throttle (per warm serverless instance). Does NOT provide
+  // distributed/global guarantees; pair with platform WAF/edge rate limiting.
+  const ip = getClientIp(req);
+  const rate = checkRateLimit({ key: `create-order:${ip}`, windowMs: 5 * 60 * 1000, max: 20 });
+  if (!rate.ok) {
+    return NextResponse.json(
+      { error: "Too many checkout attempts. Please wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+    );
+  }
+
   const { url, serviceKey } = getServerEnv();
   if (!url || !serviceKey) {
     console.error("Order API is not configured:", { hasSupabaseUrl: Boolean(url), hasServiceRoleKey: Boolean(serviceKey) });
@@ -18,7 +31,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid checkout details or policy acceptance." }, { status: 400 });
   }
   const { request_id, items, fulfillment_type, policy_accepted } = parsed.data;
-  const deliveryFee = fulfillment_type === "delivery" ? 20 : 0;
+  const deliveryFee = getDeliveryFee(fulfillment_type);
 
   try {
     // Store status gate (authoritative DB status)
@@ -74,19 +87,10 @@ export async function POST(req: Request) {
     );
     const orderRows = await orderLookup.json().catch(() => null);
     const savedOrder = Array.isArray(orderRows) ? orderRows[0] : null;
-    const rawSubtotal = savedOrder?.subtotal;
-    const rawDiscount = savedOrder?.discount;
-    const subtotal = typeof rawSubtotal === "number" ? rawSubtotal : typeof rawSubtotal === "string" && rawSubtotal.trim() !== "" ? Number(rawSubtotal) : NaN;
-    const discount = rawDiscount == null || rawDiscount === "" ? 0 : typeof rawDiscount === "number" ? rawDiscount : typeof rawDiscount === "string" ? Number(rawDiscount) : NaN;
-    const hasValidPricing = orderLookup.ok
-      && !!savedOrder
-      && rawSubtotal !== null
-      && rawSubtotal !== undefined
-      && Number.isFinite(subtotal)
-      && Number.isFinite(discount)
-      && subtotal >= 0
-      && discount >= 0;
-    if (!hasValidPricing) {
+    const pricing = (!orderLookup.ok || !savedOrder)
+      ? { error: "Invalid persisted pricing values." as const }
+      : computeOrderTotal({ subtotal: (savedOrder as any).subtotal, discount: (savedOrder as any).discount, fulfillmentType: fulfillment_type });
+    if ("error" in pricing) {
       console.error("Could not read persisted order pricing:", { orderId: result.order_id, status: orderLookup.status });
       return NextResponse.json({
         error: "Order created, but its pricing could not be verified. Please contact the shop before retrying.",
@@ -95,7 +99,7 @@ export async function POST(req: Request) {
         status: result.status,
       }, { status: 502 });
     }
-    const finalTotal = Math.max(0, subtotal - discount + deliveryFee);
+    const finalTotal = pricing.total;
 
     // Persist fulfillment and recalculate fee server-side. Idempotent for retries.
     const orderUpdate = await fetch(`${url}/rest/v1/orders?id=eq.${encodeURIComponent(result.order_id)}`, {

@@ -287,7 +287,7 @@ test('storefront banner theme mapping supports gold/blood/dark/vyapione', () => 
   const admin = read('app/admin/promotions/page.tsx');
 
   // all four themes selectable/supported
-  assert.match(admin, /"gold" \| "blood" \| "dark" \| "vyapione"/);
+  assert.match(admin, /"gold"\s*\|\s*"blood"\s*\|\s*"dark"\s*\|\s*"vyapione"/);
   assert.match(admin, /<option value="vyapione">/);
 
   // storefront maps all non-default themes

@@ -103,10 +103,20 @@ exports.sendNewOrderPush = async (...args) => {
     path.join(tmp, 'admin.js'),
     [["@/lib/config", "./config.js"]]
   );
+  transpileToTemp(
+    path.join(ROOT, 'lib/order-pricing.ts'),
+    path.join(tmp, 'order-pricing.js'),
+    []
+  );
   // Minimal config (getServerEnv reads these as fallback; tests set env vars)
   write('config.js', `
 exports.SUPABASE_URL = 'https://example.supabase.co';
 exports.SUPABASE_ANON_KEY = 'anon-test-key';
+`);
+  // Rate limit mock (generous by default; tests can override via globalThis.__rateLimitResult)
+  write('rate-limit.js', `
+exports.getClientIp = () => '127.0.0.1';
+exports.checkRateLimit = () => globalThis.__rateLimitResult || { ok: true, remaining: 99, resetAt: Date.now() + 60000 };
 `);
 
   // Transpile route with rewritten imports
@@ -118,6 +128,8 @@ exports.SUPABASE_ANON_KEY = 'anon-test-key';
       ['@/lib/validation/order', './order-validation.js'],
       ['@/lib/supabase/admin', './admin.js'],
       ['@/lib/server/push', './push.js'],
+      ['@/lib/order-pricing', './order-pricing.js'],
+      ['@/lib/server/rate-limit', './rate-limit.js'],
     ]
   );
 
@@ -200,6 +212,7 @@ async function runCase(overrides = {}) {
     restore();
     delete globalThis.fetch;
     delete globalThis.__pushCalls;
+    delete globalThis.__rateLimitResult;
     for (const k of Object.keys(require.cache)) { if (k.startsWith(tmp)) delete require.cache[k]; }
     fs.rmSync(tmp, { recursive: true, force: true });
   }

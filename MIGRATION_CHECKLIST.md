@@ -98,3 +98,27 @@
 - [ ] BLOCKED: real Supabase integration checkout/admin mutation tests (missing service-role env in this environment).
 - [ ] BLOCKED: browser/mobile manual QA and push subscription real-device test.
 - [ ] BLOCKED: live DB grants/RLS inspection for `offers`/`offer_rewards`.
+
+## Hardening pass (not committed/pushed unless approved)
+- [x] Backup branch created before implementation: `backup/pre-hardening-20261212-bf7ce68`.
+- [x] Push-subscribe requires server-side admin allowlist auth (no any-auth-user registration).
+- [x] Push-unsubscribe requires endpoint+keys match; endpoint-only deletion blocked.
+- [x] Push-register payload validation hardened; public customer subscription flow preserved.
+- [x] Checkout uses shared pricing rule `max(0, subtotal-discount+deliveryFee)`.
+- [x] Admin fulfillment update uses shared pricing rule and validates persisted pricing.
+- [x] Manual order creation moved to atomic RPC v2 call (single step) in UI.
+- [x] Admin categories no longer query missing `public.categories` table; derived from products.
+- [x] Checkout best-effort rate limit added (429 + Retry-After).
+- [x] Regression tests added/updated (`tests/migration-hardening.test.js`, checkout regression harness updated).
+- [x] tsc/lint/checkout-regression/hardening tests/build pass.
+- [ ] BLOCKED: apply/review `20261212000100_banner_theme_vyapione.sql` on live DB.
+- [ ] BLOCKED: apply/review `20261212000200_manual_order_atomic_fulfillment.sql` on live DB (required before manual order v2 UI works against live DB).
+- [ ] BLOCKED: live Supabase integration tests (admin auth, push tables, RPC v2, banner constraint).
+- [ ] BLOCKED: distributed rate-limit infrastructure (Vercel WAF/Edge or Upstash/Vercel KV).
+- [ ] BLOCKED: live grants/RLS inspection for `offers`/`offer_rewards`.
+- [x] Dashboard/finance admin reads moved behind protected server API.
+- [x] Product image upload moved behind protected server API (admin auth + validation).
+- [x] New targeted tests for admin data access/upload pass.
+- [ ] BLOCKED: review/apply storage RLS proposal migration on live Supabase.
+- [ ] BLOCKED: review/apply orders/products RLS proposal migration on live Supabase.
+- [ ] BLOCKED: verify live bucket `menu-images` policies/config.

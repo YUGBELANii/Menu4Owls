@@ -30,64 +30,24 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     (async () => {
-      setStatus("Loading all-time totals from Supabase…");
+      setStatus("Loading all-time totals…");
       setStatusErr(false);
-
-      async function countRows(table: string, filters: Array<[string, string, any]> = []) {
-        let query: any = supabase.from(table).select("id", { count: "exact", head: true });
-        for (const [method, column, value] of filters) query = query[method](column, value);
-        const res = await query;
-        if (res.error) throw res.error;
-        return res.count ?? 0;
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        const res = await fetch("/api/admin-content?type=dashboard-metrics", {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error || "Could not load dashboard.");
+        setM({ ...initial, ...(data?.metrics || {}) });
+        setStatus("Dashboard updated from live records.");
+      } catch (e: any) {
+        setStatus("Could not load dashboard: " + (e?.message || "Unknown error"));
+        setStatusErr(true);
       }
-
-      async function loadRevenue() {
-        let total = 0; let count = 0;
-        for (let offset = 0; ; offset += 500) {
-          const { data, error } = await supabase.from("orders").select("total").eq("status", "completed").order("created_at", { ascending: true }).range(offset, offset + 499);
-          if (error) throw error;
-          for (const row of data || []) { total += Number((row as any).total) || 0; count++; }
-          if (!data || data.length < 500) break;
-        }
-        return { total, count };
-      }
-
-      const tasks = await Promise.allSettled([
-        countRows("orders"),
-        countRows("orders", [["eq", "status", "pending"]]),
-        countRows("orders", [["eq", "status", "completed"]]),
-        countRows("orders", [["in", "status", ["cancelled", "rejected"]]]),
-        countRows("products"),
-        countRows("products", [["eq", "available", true]]),
-        countRows("customer_notification_preferences", [["eq", "preference", "accepted"]]),
-        countRows("customer_notification_preferences", [["eq", "preference", "refused"]]),
-        countRows("push_subscriptions", [["eq", "active", true]]),
-        loadRevenue(),
-      ]);
-
-      const labels = ["orders","pending orders","completed orders","cancelled/rejected orders","products","available products","accepted preferences","refused preferences","active notification subscriptions","revenue"];
-      const errors: string[] = [];
-      const next: MetricState = { ...initial };
-      tasks.forEach((result, index) => {
-        if (result.status === "rejected") { errors.push(labels[index]); return; }
-        const value = result.value as any;
-        switch (index) {
-          case 0: next.ordersTotal = value; break;
-          case 1: next.pending = value; break;
-          case 2: next.completed = value; break;
-          case 3: next.cancelled = value; break;
-          case 4: next.productsTotal = value; break;
-          case 5: next.productsAvailable = value; break;
-          case 6: next.notifAccepted = value; break;
-          case 7: next.notifRefused = value; break;
-          case 8: next.notifSubscribed = value; break;
-          case 9: next.revenue = value.total; next.avgOrder = value.count ? value.total / value.count : 0; break;
-        }
-      });
-      setM(next);
-      if (errors.length) { setStatus("Some dashboard figures could not be loaded: " + errors.join(" · ")); setStatusErr(true); }
-      else { setStatus("Dashboard updated from live records."); setStatusErr(false); }
-    })().catch((e) => { setStatus("Could not load dashboard: " + (e?.message || "Unknown error")); setStatusErr(true); });
+    })();
   }, [supabase]);
 
   const v = (n: number | null) => n === null ? "—" : String(n);

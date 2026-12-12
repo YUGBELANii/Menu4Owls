@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import webpush from "web-push";
+import { timingSafeEqual } from "crypto";
+import { getAdminUser } from "@/lib/server/admin-auth";
 import { getServiceSupabase, getServerEnv } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -23,15 +25,14 @@ function validateContent(body: any) {
   return { title, body: text, image_url: body.image_url || null, destination_url: body.destination_url || "/" };
 }
 
-async function authorize(req: Request) {
-  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  const { url, anonKey } = getServerEnv();
-  if (!token || !anonKey || !url || !process.env.ADMIN_NOTIFICATION_EMAILS) return false;
-  const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${token}` }, cache: "no-store" });
-  if (!response.ok) return false;
-  const user = await response.json().catch(() => null);
-  const allowed = process.env.ADMIN_NOTIFICATION_EMAILS.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
-  return !!user?.email && allowed.includes(String(user.email).toLowerCase());
+function hasValidCronSecret(req: Request): boolean {
+  const configured = process.env.NOTIFICATION_CRON_SECRET;
+  const provided = req.headers.get("x-owlzz-cron-secret");
+  if (typeof configured !== "string" || !configured || typeof provided !== "string" || !provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(configured);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
 }
 
 async function deliver(db: any, campaign: any) {
@@ -76,8 +77,11 @@ async function deliver(db: any, campaign: any) {
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({} as any));
-  const automatic = req.headers.get("x-owlzz-cron-secret") && process.env.NOTIFICATION_CRON_SECRET && req.headers.get("x-owlzz-cron-secret") === process.env.NOTIFICATION_CRON_SECRET;
-  if (!automatic && !(await authorize(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+  const automatic = hasValidCronSecret(req);
+  if (!automatic) {
+    const admin = await getAdminUser(req);
+    if (!admin) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+  }
   const { url, serviceKey } = getServerEnv();
   if (!url || !serviceKey) return NextResponse.json({ error: "Notification service is not configured." }, { status: 500 });
   if ((automatic || body?.action === "send") && (!process.env.VAPID_SUBJECT || !process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY)) return NextResponse.json({ error: "Push delivery is not configured." }, { status: 500 });
