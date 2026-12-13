@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 // Next.js handles side-effect CSS imports for app-bundled styles.
 import "./storefront.css";
@@ -29,6 +29,8 @@ export default function Storefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [activeBanner, setActiveBanner] = useState(0);
+  const touchStartX = useRef<number | null>(null);
   const [status, setStatus] = useState<StoreStatus>(fallbackStatus);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +88,13 @@ export default function Storefront() {
     const t = setInterval(loadStatus, 60000);
     return () => { mounted = false; clearInterval(t); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { setActiveBanner(0); }, [banners]);
+  useEffect(() => {
+    if (banners.length < 2) return;
+    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % banners.length), 6000);
+    return () => window.clearInterval(timer);
+  }, [banners.length]);
 
   const categoryNames = useMemo(() => {
     const fromCats = categories.map(c => c.name).filter(Boolean);
@@ -150,26 +159,48 @@ export default function Storefront() {
 
       <header className="hero">
         {banners.length > 0 && (
-          <div className="container announcement-wrap" aria-label="Store announcement">
-            <div style={{ display: "grid", gap: 12 }}>
-              {banners.map((b) => (
-                <section key={b.id} className={`announcement ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : ""}`}>
-                  {b.image_url && (
-                    <a href={b.destination_url || undefined} target={b.destination_url ? "_blank" : undefined} rel={b.destination_url ? "noopener noreferrer" : undefined} aria-label={b.destination_url ? `Open ${b.title}` : undefined} style={{ display: "block", margin: "-1px -1px 14px", borderRadius: 12, overflow: "hidden", cursor: b.destination_url ? "pointer" : "default" }}>
-                      <img src={safeImageUrl(b.image_url)} alt={b.title} loading="lazy" decoding="async" style={{ display: "block", width: "100%", height: "auto", maxHeight: 360, objectFit: "cover" }} />
-                    </a>
-                  )}
-                  <p className="ann-kicker">Announcement</p>
-                  <h2>{b.title}</h2>
-                  {b.content && <p>{b.content}</p>}
-                  {b.destination_url && <a href={b.destination_url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 10, fontWeight: 700, textDecoration: "underline" }}>Visit store / Get directions ↗</a>}
-                </section>
-              ))}
+          <div className="container announcement-wrap" aria-label="Store announcements">
+            <div className="banner-slider">
+              <div
+                className="banner-slider-viewport"
+                onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
+                onTouchEnd={(event) => {
+                  if (touchStartX.current === null) return;
+                  const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+                  if (Math.abs(delta) > 45) setActiveBanner(current => (current + (delta < 0 ? 1 : -1) + banners.length) % banners.length);
+                  touchStartX.current = null;
+                }}
+              >
+                <div className="banner-slider-track" style={{ transform: `translateX(-${activeBanner * 100}%)` }}>
+                  {banners.map((b, index) => (
+                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : ""}`} aria-hidden={index !== activeBanner}>
+                      {b.image_url && (
+                        <img className="banner-slide-image" src={safeImageUrl(b.image_url)} alt={b.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                      )}
+                      <div className="banner-slide-copy">
+                        <p className="ann-kicker">Announcement <span>{String(index + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span></p>
+                        <h2>{b.title}</h2>
+                        {b.content && <p>{b.content}</p>}
+                        {b.destination_url && <a className="banner-slide-link" href={b.destination_url} target="_blank" rel="noopener noreferrer">Visit store / Get directions ↗</a>}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              </div>
+              {banners.length > 1 && (
+                <div className="banner-slider-controls">
+                  <button type="button" aria-label="Previous banner" onClick={() => setActiveBanner(current => (current - 1 + banners.length) % banners.length)}>←</button>
+                  <div className="banner-slider-dots">
+                    {banners.map((banner, index) => <button key={banner.id} type="button" aria-label={`Show banner ${index + 1}: ${banner.title}`} aria-current={index === activeBanner ? "true" : undefined} className={index === activeBanner ? "active" : ""} onClick={() => setActiveBanner(index)} />)}
+                  </div>
+                  <button type="button" aria-label="Next banner" onClick={() => setActiveBanner(current => (current + 1) % banners.length)}>→</button>
+                </div>
+              )}
             </div>
           </div>
         )}
 
-        <div className="container" style={{ paddingTop: banners.length > 0 ? 20 : 0 }}>
+        <div className="container" style={{ paddingTop: banners.length > 0 ? 12 : 0 }}>
           <p className="eyebrow">Today&apos;s Menu</p>
           <h1>What we&apos;re serving</h1>
           <p>Everything below is made fresh, updated straight from our kitchen list — nothing here is stale.</p>
