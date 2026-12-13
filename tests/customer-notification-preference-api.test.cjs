@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const handler = require('../api/customer-notification-preference');
+const handler = require('../legacy/api/customer-notification-preference');
 
 const browserId = '123e4567-e89b-42d3-a456-426614174000';
 function response() {

@@ -1,9 +1,3 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "routes": [
-    {
-      "src": "^/admin(?:[-/].*)?\\.html/?$",
-      "status": 404
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json"
 }

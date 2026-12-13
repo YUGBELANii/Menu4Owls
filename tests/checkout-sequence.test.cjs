@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const html = fs.readFileSync(require.resolve('../index.html'), 'utf8').replace(/\r\n/g, '\n');
+const html = fs.readFileSync(require.resolve('../legacy/index.html'), 'utf8').replace(/\r\n/g, '\n');
 const start = html.indexOf('async function checkoutWhatsapp() {');
 const end = html.indexOf('\n}\n\n\n/* =========================================================\n   SEARCH', start);
 if (start < 0 || end < 0) throw new Error('Could not locate the production checkout entry point.');
 const checkoutSource = html.slice(start, end + 2);
-const customerPushSource = fs.readFileSync(require.resolve('../customer-push.js'), 'utf8');
+const customerPushSource = fs.readFileSync(require.resolve('../legacy/customer-push.js'), 'utf8');
 
 function makeBrowser(options = {}) {
   const events = [];
