@@ -65,6 +65,10 @@ revoke all privileges on table public.reviews from public, anon, authenticated;
 grant select, insert on table public.reviews to anon, authenticated;
 grant all privileges on table public.reviews to service_role;
 
+-- Index the active customer preference foreign key (advisor finding).
+create index if not exists customer_notification_preferences_customer_id_idx
+  on public.customer_notification_preferences (customer_id);
+
 -- No client-side operation uses these sequences. Order token generation runs
 -- inside a protected database function; notification logging uses service_role.
 revoke all privileges on sequence
