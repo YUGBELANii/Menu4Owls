@@ -138,10 +138,10 @@ export async function GET(req: Request) {
       const db = getAnonServerSupabase();
       const now = Date.now();
       const { data, error } = await db.from("banners")
-        .select("id,title,content,image_url,destination_url,theme,display_order,created_at,starts_at,ends_at")
+        .select("id,title,content,image_url,destination_url,theme,display_order,created_at,starts_at,ends_at,is_featured")
         .eq("visible", true)
-        .order("display_order")
-        .order("created_at");
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false });
       if (error) throw error;
       const activeBanners = (data || []).filter((banner: any) => {
         const startsAt = banner.starts_at ? Date.parse(banner.starts_at) : null;
@@ -270,6 +270,17 @@ async function handleMutate(req: Request) {
         return NextResponse.json({ product: data });
       }
       return NextResponse.json({ error: "Method not supported." }, { status: 405 });
+    }
+    if (body.type === "banner-featured") {
+      if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid banner UUID is required." }, { status: 400 });
+      const { data: target, error: targetError } = await db.from("banners").select("id,visible").eq("id", body.id).maybeSingle();
+      if (targetError) throw targetError;
+      if (!target || !target.visible) return NextResponse.json({ error: "Only a visible banner can be selected as the first slide." }, { status: 400 });
+      const { error: clearError } = await db.from("banners").update({ is_featured: false }).neq("id", body.id);
+      if (clearError) throw clearError;
+      const { data, error } = await db.from("banners").update({ is_featured: true }).eq("id", body.id).select().single();
+      if (error) throw error;
+      return NextResponse.json({ banner: data });
     }
     if (body.type !== "banner") return NextResponse.json({ error: "Invalid content type." }, { status: 400 });
     // banner create/update/delete
