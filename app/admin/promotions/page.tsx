@@ -26,7 +26,7 @@ export default function AdminPromotionsPage() {
   const [err, setErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<Banner | null>(null);
   const [title, setTitle] = useState(""); const [content, setContent] = useState("");
-  const [imageUrl, setImageUrl] = useState(""); const [theme, setTheme] = useState<"gold"|"blood"|"dark"|"vyapione">("gold");
+  const [imageUrl, setImageUrl] = useState(""); const [destinationUrl, setDestinationUrl] = useState(""); const [theme, setTheme] = useState<"gold"|"blood"|"dark"|"vyapione">("gold");
   const [visible, setVisible] = useState(true); const [displayOrder, setDisplayOrder] = useState(0);
   const [startsAt, setStartsAt] = useState(""); const [endsAt, setEndsAt] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,13 +47,13 @@ export default function AdminPromotionsPage() {
   }
   useEffect(() => { load(); }, []); // eslint-disable-line
 
-  function reset() { setEditing(null); setTitle(""); setContent(""); setImageUrl(""); setTheme("gold"); setVisible(true); setDisplayOrder(0); setStartsAt(""); setEndsAt(""); }
-  function edit(b: Banner) { setEditing(b); setTitle(b.title); setContent(b.content || ""); setImageUrl(b.image_url || ""); setTheme((b.theme as any) || "gold"); setVisible(b.visible !== false); setDisplayOrder(Number(b.display_order || 0)); setStartsAt(toLocalInput(b.starts_at)); setEndsAt(toLocalInput(b.ends_at)); window.scrollTo({top:0,behavior:"smooth"}); }
+  function reset() { setEditing(null); setTitle(""); setContent(""); setImageUrl(""); setDestinationUrl(""); setTheme("gold"); setVisible(true); setDisplayOrder(0); setStartsAt(""); setEndsAt(""); }
+  function edit(b: Banner) { setEditing(b); setTitle(b.title); setContent(b.content || ""); setImageUrl(b.image_url || ""); setDestinationUrl(b.destination_url || ""); setTheme((b.theme as any) || "gold"); setVisible(b.visible !== false); setDisplayOrder(Number(b.display_order || 0)); setStartsAt(toLocalInput(b.starts_at)); setEndsAt(toLocalInput(b.ends_at)); window.scrollTo({top:0,behavior:"smooth"}); }
 
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null); setErr(null);
     try {
-      const body: any = { type: "banner", title, content, image_url: imageUrl || null, theme, visible, display_order: Number(displayOrder) || 0, starts_at: fromLocalInput(startsAt), ends_at: fromLocalInput(endsAt) };
+      const body: any = { type: "banner", title, content, image_url: imageUrl || null, destination_url: destinationUrl || null, theme, visible, display_order: Number(displayOrder) || 0, starts_at: fromLocalInput(startsAt), ends_at: fromLocalInput(endsAt) };
       if (editing) body.id = editing.id;
       const res = await fetch("/api/admin-content", { method: editing ? "PATCH" : "POST", headers: await authHeader(), body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
@@ -82,7 +82,7 @@ export default function AdminPromotionsPage() {
           <form onSubmit={save} className="mt-4 space-y-4">
             <div><label className="label">Title</label><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={120} /></div>
             <div><label className="label">Content</label><textarea className="input min-h-28" value={content} onChange={e=>setContent(e.target.value)} maxLength={1000} /></div>
-            <div><label className="label">Image URL (optional, https)</label><input className="input" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://..." /></div>
+            <div><label className="label">Image URL (optional, https)</label><input className="input" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://..." /></div>\n            <div><label className="label">Click-through URL (optional, https)</label><input className="input" value={destinationUrl} onChange={e=>setDestinationUrl(e.target.value)} placeholder="https://maps.google.com/..." /></div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="label">Theme</label>
                 <select className="input" value={theme} onChange={e=>setTheme(e.target.value as any)}>
