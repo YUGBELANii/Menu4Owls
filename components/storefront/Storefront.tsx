@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+// Next.js handles side-effect CSS imports for app-bundled styles.
 import "./storefront.css";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import type { Banner, Category, Product, StoreStatus } from "@/lib/types";

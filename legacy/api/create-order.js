@@ -48,22 +48,36 @@ module.exports = async function handler(req, res) {
       });
     }
     if (!result?.token || !result?.order_id) return res.status(502).json({ error: 'Unexpected response from the order service.' });
-    // Persist fulfillment and recalculate the fee server-side. A retry with the
-    // same idempotency key reapplies these values if this update previously failed.
+    // The RPC intentionally returns only order_id/token/status (including
+    // idempotent retries). Read the trusted persisted subtotal/discount instead
+    // of relying on a nonexistent result.total field.
+    const orderLookup = await fetch(
+      url.replace(/\/+$/, '') + '/rest/v1/orders?id=eq.' + encodeURIComponent(result.order_id) + '&select=id,subtotal,discount',
+      { method: 'GET', headers: { apikey: key, Authorization: 'Bearer ' + key } }
+    );
+    const orderRows = await orderLookup.json().catch(() => null);
+    const savedOrder = Array.isArray(orderRows) ? orderRows[0] : null;
+    const subtotal = Number(savedOrder?.subtotal);
+    const discount = Number(savedOrder?.discount ?? 0);
+    if (!orderLookup.ok || !savedOrder || !Number.isFinite(subtotal) || !Number.isFinite(discount)) {
+      console.error('Could not read persisted order pricing:', orderLookup.status, JSON.stringify(orderRows).slice(0, 400));
+      return res.status(502).json({ error: 'Order created, but its pricing could not be verified. Please contact the shop before retrying.' });
+    }
+    const orderTotal = Math.max(0, subtotal - discount + deliveryFee);
     const orderUpdate = await fetch(url.replace(/\/+$/, '') + '/rest/v1/orders?id=eq.' + encodeURIComponent(result.order_id), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key, Prefer: 'return=minimal' },
-      body: JSON.stringify({ fulfillment_type: fulfillmentType, delivery_fee: deliveryFee, total: Number(result.total) - 20 + deliveryFee })
+      body: JSON.stringify({ fulfillment_type: fulfillmentType, delivery_fee: deliveryFee, total: orderTotal })
     });
     if (!orderUpdate.ok) {
       const updateError = await orderUpdate.text().catch(() => '');
       console.error('Could not persist order fulfillment:', orderUpdate.status, updateError.slice(0, 400));
-      return res.status(502).json({ error: 'Order created, but fulfillment details could not be saved. Please retry checkout.' });
+      return res.status(502).json({ error: 'Order created, but fulfillment details could not be saved. Please contact the shop before retrying.' });
     }
     // Push delivery is best-effort: never fail a successfully created customer order because push is unavailable.
     try {
       const sendNewOrderPush = require('../lib/send-push');
-      await sendNewOrderPush({ order_id: result.order_id, order_token: result.token, total: result.total });
+      await sendNewOrderPush({ order_id: result.order_id, order_token: result.token, total: orderTotal });
     }
     catch (error) { console.error('New-order push failed:', error.message); }
     return res.status(200).json({ order_id: result.order_id, token: result.token, status: result.status });
