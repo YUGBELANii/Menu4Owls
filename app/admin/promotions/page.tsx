@@ -63,6 +63,14 @@ export default function AdminPromotionsPage() {
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   }
 
+  async function makeFirstSlide(b: Banner) {
+    setMsg(null); setErr(null);
+    const res = await fetch("/api/admin-content", { method: "PATCH", headers: await authHeader(), body: JSON.stringify({ type: "banner-featured", id: b.id }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) setErr(data?.error || "Could not change the first slide.");
+    else { setMsg(`"${b.title}" will appear first in the slider.`); await load(); }
+  }
+
   async function remove(b: Banner) {
     if (!confirm(`Delete banner "${b.title}"?`)) return;
     setMsg(null); setErr(null);
@@ -119,14 +127,14 @@ export default function AdminPromotionsPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{b.title}</span>
-                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span>
+                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span>\n                        {b.is_featured && <span className="badge bg-amber-900/40 text-amber-200">First slide</span>}
                         <span className={`badge ${b.visible ? "bg-emerald-900/40 text-emerald-200" : "bg-red-900/40 text-red-200"}`}>{b.visible ? "Visible" : "Hidden"}</span>
                       </div>
                       {b.content && <p className="mt-2 whitespace-pre-line text-sm text-[var(--muted)]">{b.content}</p>}
                       <p className="mt-2 text-xs text-[var(--muted)]">Order: {b.display_order} {b.starts_at ? `· Starts: ${new Date(b.starts_at).toLocaleString()}` : ""} {b.ends_at ? `· Ends: ${new Date(b.ends_at).toLocaleString()}` : ""}</p>
                     </div>
                     <div className="flex gap-2">
-                      <button className="btn-secondary" onClick={() => edit(b)}>Edit</button>
+                      <button className="btn-secondary" onClick={() => makeFirstSlide(b)} disabled={!b.visible || !!b.is_featured}>{b.is_featured ? "First slide selected" : "Make First Slide"}</button>\n                      <button className="btn-secondary" onClick={() => edit(b)}>Edit</button>
                       <button className="btn-danger" onClick={() => remove(b)}>Delete</button>
                     </div>
                   </div>
