@@ -90,7 +90,8 @@ export default function AdminPromotionsPage() {
           <form onSubmit={save} className="mt-4 space-y-4">
             <div><label className="label">Title</label><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={120} /></div>
             <div><label className="label">Content</label><textarea className="input min-h-28" value={content} onChange={e=>setContent(e.target.value)} maxLength={1000} /></div>
-            <div><label className="label">Image URL (optional, https)</label><input className="input" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://..." /></div>\n            <div><label className="label">Click-through URL (optional, https)</label><input className="input" value={destinationUrl} onChange={e=>setDestinationUrl(e.target.value)} placeholder="https://maps.google.com/..." /></div>
+            <div><label className="label">Image URL (optional, https)</label><input className="input" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://..." /></div>
+            <div><label className="label">Click-through URL (optional, https)</label><input className="input" value={destinationUrl} onChange={e=>setDestinationUrl(e.target.value)} placeholder="https://maps.google.com/..." /></div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="label">Theme</label>
                 <select className="input" value={theme} onChange={e=>setTheme(e.target.value as any)}>
@@ -127,15 +128,17 @@ export default function AdminPromotionsPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{b.title}</span>
-                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span>\n                        {b.is_featured && <span className="badge bg-amber-900/40 text-amber-200">First slide</span>}
+                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span>
+                        {b.is_featured && <span className="badge bg-amber-900/40 text-amber-200">First slide</span>}
                         <span className={`badge ${b.visible ? "bg-emerald-900/40 text-emerald-200" : "bg-red-900/40 text-red-200"}`}>{b.visible ? "Visible" : "Hidden"}</span>
                       </div>
-                      {b.content && <p className="mt-2 whitespace-pre-line text-sm text-[var(--muted)]">{b.content}</p>}
+                      {b.content && <p className="mt-2 whitespace-pre-line text-sm text-[var(--muted)]">{b.content.replace(/\\n/g, "\n")}</p>}
                       <p className="mt-2 text-xs text-[var(--muted)]">Order: {b.display_order} {b.starts_at ? `· Starts: ${new Date(b.starts_at).toLocaleString()}` : ""} {b.ends_at ? `· Ends: ${new Date(b.ends_at).toLocaleString()}` : ""}</p>
                     </div>
-                    <div className="flex gap-2">
-                      <button className="btn-secondary" onClick={() => makeFirstSlide(b)} disabled={!b.visible || !!b.is_featured}>{b.is_featured ? "First slide selected" : "Make First Slide"}</button>\n                      <button className="btn-secondary" onClick={() => edit(b)}>Edit</button>
-                      <button className="btn-danger" onClick={() => remove(b)}>Delete</button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button className="btn-secondary w-auto shrink-0 !px-3 !py-2 text-sm leading-tight" onClick={() => makeFirstSlide(b)} disabled={!b.visible || !!b.is_featured}>{b.is_featured ? "First slide selected" : "Make First Slide"}</button>
+                      <button className="btn-secondary w-auto shrink-0 !px-4 !py-2 text-sm" onClick={() => edit(b)}>Edit</button>
+                      <button className="btn-danger w-auto shrink-0 !px-4 !py-2 text-sm" onClick={() => remove(b)}>Delete</button>
                     </div>
                   </div>
                 </div>
