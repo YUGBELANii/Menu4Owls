@@ -154,9 +154,15 @@ export default function Storefront() {
             <div style={{ display: "grid", gap: 12 }}>
               {banners.map((b) => (
                 <section key={b.id} className={`announcement ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : ""}`}>
+                  {b.image_url && (
+                    <a href={b.destination_url || undefined} target={b.destination_url ? "_blank" : undefined} rel={b.destination_url ? "noopener noreferrer" : undefined} aria-label={b.destination_url ? `Open ${b.title}` : undefined} style={{ display: "block", margin: "-1px -1px 14px", borderRadius: 12, overflow: "hidden", cursor: b.destination_url ? "pointer" : "default" }}>
+                      <img src={safeImageUrl(b.image_url)} alt={b.title} loading="lazy" decoding="async" style={{ display: "block", width: "100%", height: "auto", maxHeight: 360, objectFit: "cover" }} />
+                    </a>
+                  )}
                   <p className="ann-kicker">Announcement</p>
                   <h2>{b.title}</h2>
                   {b.content && <p>{b.content}</p>}
+                  {b.destination_url && <a href={b.destination_url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 10, fontWeight: 700, textDecoration: "underline" }}>Visit store / Get directions ↗</a>}
                 </section>
               ))}
             </div>
