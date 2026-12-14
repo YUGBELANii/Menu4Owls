@@ -138,10 +138,10 @@ export async function GET(req: Request) {
       const db = getAnonServerSupabase();
       const now = Date.now();
       const { data, error } = await db.from("banners")
-        .select("id,title,content,image_url,theme,display_order,created_at,starts_at,ends_at")
+        .select("id,title,content,image_url,destination_url,theme,display_order,created_at,starts_at,ends_at,is_featured")
         .eq("visible", true)
-        .order("display_order")
-        .order("created_at");
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false });
       if (error) throw error;
       const activeBanners = (data || []).filter((banner: any) => {
         const startsAt = banner.starts_at ? Date.parse(banner.starts_at) : null;
@@ -271,6 +271,17 @@ async function handleMutate(req: Request) {
       }
       return NextResponse.json({ error: "Method not supported." }, { status: 405 });
     }
+    if (body.type === "banner-featured") {
+      if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid banner UUID is required." }, { status: 400 });
+      const { data: target, error: targetError } = await db.from("banners").select("id,visible").eq("id", body.id).maybeSingle();
+      if (targetError) throw targetError;
+      if (!target || !target.visible) return NextResponse.json({ error: "Only a visible banner can be selected as the first slide." }, { status: 400 });
+      const { error: clearError } = await db.from("banners").update({ is_featured: false }).neq("id", body.id);
+      if (clearError) throw clearError;
+      const { data, error } = await db.from("banners").update({ is_featured: true }).eq("id", body.id).select().single();
+      if (error) throw error;
+      return NextResponse.json({ banner: data });
+    }
     if (body.type !== "banner") return NextResponse.json({ error: "Invalid content type." }, { status: 400 });
     // banner create/update/delete
     if (req.method === "DELETE") {
@@ -290,13 +301,20 @@ async function handleMutate(req: Request) {
       try { image = new URL(body.image_url); } catch { return NextResponse.json({ error: "Image URL must be a valid HTTPS URL." }, { status: 400 }); }
       if (image.protocol !== "https:" || image.username || image.password || image.hostname === "localhost" || image.hostname.endsWith(".local")) return NextResponse.json({ error: "Image URL must be a public HTTPS URL." }, { status: 400 });
     }
+    let destinationUrl: string | null = null;
+    if (body.destination_url) {
+      let destination: URL;
+      try { destination = new URL(body.destination_url); } catch { return NextResponse.json({ error: "Destination URL must be a valid HTTPS URL." }, { status: 400 }); }
+      if (destination.protocol !== "https:" || destination.username || destination.password) return NextResponse.json({ error: "Destination URL must be a valid public HTTPS URL." }, { status: 400 });
+      destinationUrl = destination.toString();
+    }
     const theme = ["gold", "blood", "dark", "vyapione"].includes(body.theme) ? body.theme : "gold";
     const startsAt = body.starts_at ? new Date(body.starts_at) : null;
     const endsAt = body.ends_at ? new Date(body.ends_at) : null;
     if ((body.starts_at && !Number.isFinite(startsAt?.getTime())) || (body.ends_at && !Number.isFinite(endsAt?.getTime())) || (startsAt && endsAt && endsAt <= startsAt)) {
       return NextResponse.json({ error: "Banner schedule dates are invalid. End must be after start." }, { status: 400 });
     }
-    const patch: any = { title, content, image_url: body.image_url || null, theme, starts_at: startsAt?.toISOString() || null, ends_at: endsAt?.toISOString() || null, display_order: Math.max(-10000, Math.min(10000, Number(body.display_order) || 0)), visible: body.visible !== false, updated_at: new Date().toISOString() };
+    const patch: any = { title, content, image_url: body.image_url || null, destination_url: destinationUrl, theme, starts_at: startsAt?.toISOString() || null, ends_at: endsAt?.toISOString() || null, display_order: Math.max(-10000, Math.min(10000, Number(body.display_order) || 0)), visible: body.visible !== false, updated_at: new Date().toISOString() };
     const query = req.method === "POST" ? db.from("banners").insert(patch) : db.from("banners").update(patch).eq("id", body.id);
     const { data, error } = await query.select().single();
     if (error) throw error;
