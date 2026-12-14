@@ -88,6 +88,8 @@
 .storefront-legacy .category-title { font-family: "Fraunces", serif; font-size: 1.42rem; font-weight: 500; color: var(--accent); margin: 0 0 22px; display: flex; align-items: center; gap: 16px; letter-spacing: -0.01em; }
 .storefront-legacy .category-title::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); flex-shrink: 0; }
 .storefront-legacy .category-title::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border) 0%, transparent 100%); }
+.storefront-legacy .todays-drop-section .category-title::before { background: #f0b35c; box-shadow: 0 0 0 3px rgba(240,179,92,.16), 0 0 14px rgba(240,179,92,.28); }
+.storefront-legacy .todays-drop-note { margin: -14px 0 12px 22px; color: var(--muted); font-family: "IBM Plex Mono", monospace; font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
 
 /* product rows (legacy) */
 .storefront-legacy .item-row { display: block; padding: 15px 4px; border-bottom: 1px dashed var(--border); border-radius: var(--radius-md); transition: background var(--dur-fast) var(--ease); }
