@@ -130,7 +130,7 @@ export default function AdminOrdersPage() {
             </div>
             <details open className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev)]">
               <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--text)]">Items <span className="font-normal text-[var(--muted)]">(tap to expand/collapse)</span></summary>
-              <div className="max-h-72 space-y-2 overflow-auto border-t border-[var(--line)] p-3">
+              <div className="space-y-2 border-t border-[var(--line)] p-3 sm:max-h-72 sm:overflow-y-auto">
                 {products.filter(p => p.available !== false).map(p => (
                   <div key={p.id} className="flex items-center gap-3 rounded-lg border border-[var(--line-soft)] bg-[var(--bg-elev)] px-3 py-2 text-sm">
                     <span className="min-w-0 flex-1">
