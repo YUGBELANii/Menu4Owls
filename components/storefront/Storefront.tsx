@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 // Next.js handles side-effect CSS imports for app-bundled styles.
 import "./storefront.css";
@@ -128,11 +128,11 @@ export default function Storefront() {
     return ordered;
   }, [filtered, categoryNames]);
 
-  function addToCart(p: Product) {
+  const addToCart = useCallback((p: Product) => {
     if (p.available === false) return;
     // IMPORTANT: add only. Do NOT open cart, do NOT navigate.
     addItem({ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }, 1);
-  }
+  }, [addItem]);
 
   function scrollToCategory(name: string) {
     setActiveCategory(name);
@@ -297,7 +297,7 @@ export default function Storefront() {
   );
 }
 
-function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
+const ProductRow = memo(function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
   const imageUrl = PRODUCT_IMAGES_ENABLED && typeof product.image_url === "string" && product.image_url.trim() ? safeImageUrl(product.image_url) : "";
   const canOrder = product.available !== false;
   const price = Number(product.price);
@@ -331,4 +331,4 @@ function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) 
       </div>
     </div>
   );
-}
+});
