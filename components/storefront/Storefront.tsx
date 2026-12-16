@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import SiteHeader from "./SiteHeader";
 // Next.js handles side-effect CSS imports for app-bundled styles.
 import "./storefront.css";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
@@ -153,18 +154,7 @@ export default function Storefront() {
 
   return (
     <div className="storefront-legacy">
-      <nav className="site-nav" aria-label="Primary">
-        <div className="container nav-inner">
-          <Link href="/" className="brand" aria-label="Owlz Corner home">
-            <img src="/OwlzLogo.png" alt="" className="brand-mark" />
-            <span className="brand-name">Owlz Corner</span>
-          </Link>
-          <ul className="nav-links">
-            <li><Link href="/cart">Cart{count > 0 ? ` (${count})` : ""}</Link></li>
-            <li><Link href="/contact">Contact</Link></li>
-          </ul>
-        </div>
-      </nav>
+      <SiteHeader cartCount={count} />
 
       <header className="hero">
         {banners.length > 0 && (
