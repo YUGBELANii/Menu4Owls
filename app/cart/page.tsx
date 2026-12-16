@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import SiteHeader from "@/components/storefront/SiteHeader";
 import type { StoreStatus } from "@/lib/types";
 import { WHATSAPP_NUMBER } from "@/lib/config";
 import { buildWhatsAppMessage, cartCount, cartSubtotal, cartTotal, deliveryFeeFor, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
@@ -64,15 +65,7 @@ export default function CartPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <header className="border-b border-[var(--line)] bg-[rgba(28,26,23,0.95)]">
-        <div className="container-shell flex items-center justify-between gap-4 py-4">
-          <Link href="/" className="flex items-center gap-3">
-            <img src="/OwlzLogo.png" alt="Owl'z Corner logo" className="h-10 w-10 rounded-full border border-[var(--line)] object-cover" />
-            <span className="font-display text-xl text-[var(--gold)]">Owl&apos;z Corner</span>
-          </Link>
-          <Link href="/" className="btn-secondary">Back to menu</Link>
-        </div>
-      </header>
+      <SiteHeader variant="checkout" />
 
       <main className="container-shell py-10">
         <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
@@ -98,7 +91,7 @@ export default function CartPage() {
             ) : (
               <div className="mt-6 space-y-4">
                 {cart.map((item) => (
-                  <div key={item.id} className="flex gap-4 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
+                  <div key={item.id} className="flex gap-4 rounded-xl border border-[var(--line)] bg-[var(--bg-elev)] p-4">
                     {PRODUCT_IMAGES_ENABLED && (item.image_url ? <img src={item.image_url} alt={item.name} className="h-20 w-20 rounded-lg object-cover" /> : <div className="h-20 w-20 rounded-lg bg-[var(--bg-elev-2)]" />)}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
