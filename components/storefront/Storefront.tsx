@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import SiteHeader from "./SiteHeader";
 // Next.js handles side-effect CSS imports for app-bundled styles.
 import "./storefront.css";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
@@ -43,7 +44,16 @@ export default function Storefront() {
     try {
       const res = await fetch("/api/admin-content", { cache: "no-store" });
       const data = await res.json();
-      if (res.ok && typeof data?.is_open === "boolean") setStatus({ is_open: data.is_open, is_late: !!data.is_late, message: data.message || "" });
+      if (res.ok && typeof data?.is_open === "boolean") {
+        const nextStatus = { is_open: data.is_open, is_late: !!data.is_late, message: data.message || "" };
+        setStatus(current => (
+          current.is_open === nextStatus.is_open &&
+          current.is_late === nextStatus.is_late &&
+          current.message === nextStatus.message
+            ? current
+            : nextStatus
+        ));
+      }
     } catch { /* keep previous */ }
   }
   async function loadBanners() {
@@ -128,11 +138,11 @@ export default function Storefront() {
     return ordered;
   }, [filtered, categoryNames]);
 
-  function addToCart(p: Product) {
+  const addToCart = useCallback((p: Product) => {
     if (p.available === false) return;
     // IMPORTANT: add only. Do NOT open cart, do NOT navigate.
     addItem({ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }, 1);
-  }
+  }, [addItem]);
 
   function scrollToCategory(name: string) {
     setActiveCategory(name);
@@ -144,18 +154,7 @@ export default function Storefront() {
 
   return (
     <div className="storefront-legacy">
-      <nav className="site-nav" aria-label="Primary">
-        <div className="container nav-inner">
-          <Link href="/" className="brand" aria-label="Owlz Corner home">
-            <img src="/OwlzLogo.png" alt="" className="brand-mark" />
-            <span className="brand-name">Owlz Corner</span>
-          </Link>
-          <ul className="nav-links">
-            <li><Link href="/cart">Cart{count > 0 ? ` (${count})` : ""}</Link></li>
-            <li><Link href="/contact">Contact</Link></li>
-          </ul>
-        </div>
-      </nav>
+      <SiteHeader cartCount={count} />
 
       <header className="hero">
         {banners.length > 0 && (
@@ -297,7 +296,7 @@ export default function Storefront() {
   );
 }
 
-function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
+const ProductRow = memo(function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
   const imageUrl = PRODUCT_IMAGES_ENABLED && typeof product.image_url === "string" && product.image_url.trim() ? safeImageUrl(product.image_url) : "";
   const canOrder = product.available !== false;
   const price = Number(product.price);
@@ -331,4 +330,4 @@ function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) 
       </div>
     </div>
   );
-}
+});

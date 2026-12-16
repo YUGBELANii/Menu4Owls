@@ -165,3 +165,20 @@
   .storefront-legacy .banner-slide::after { background: linear-gradient(90deg,rgba(20,17,14,.96),rgba(20,17,14,.72) 68%,rgba(20,17,14,.34)); }
   .storefront-legacy .banner-slide p:not(.ann-kicker) { font-size: .88rem; }
 }
+
+
+/* Keep transformed banner slides and their images clipped to the rounded viewport. */
+.storefront-legacy .banner-slider-viewport {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  isolation: isolate;
+}
+.storefront-legacy .banner-slider-track,
+.storefront-legacy .banner-slide {
+  border-radius: inherit;
+}
+.storefront-legacy .banner-slide-image {
+  display: block;
+  max-width: none;
+}
