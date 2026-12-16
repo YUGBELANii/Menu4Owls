@@ -43,7 +43,16 @@ export default function Storefront() {
     try {
       const res = await fetch("/api/admin-content", { cache: "no-store" });
       const data = await res.json();
-      if (res.ok && typeof data?.is_open === "boolean") setStatus({ is_open: data.is_open, is_late: !!data.is_late, message: data.message || "" });
+      if (res.ok && typeof data?.is_open === "boolean") {
+        const nextStatus = { is_open: data.is_open, is_late: !!data.is_late, message: data.message || "" };
+        setStatus(current => (
+          current.is_open === nextStatus.is_open &&
+          current.is_late === nextStatus.is_late &&
+          current.message === nextStatus.message
+            ? current
+            : nextStatus
+        ));
+      }
     } catch { /* keep previous */ }
   }
   async function loadBanners() {
