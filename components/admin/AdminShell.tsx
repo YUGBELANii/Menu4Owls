@@ -22,28 +22,41 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
   const navRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const el = navRef.current?.querySelector<HTMLElement>('[data-active="true"]');
-    if (el) el.scrollIntoView({ block: "nearest", inline: "center" });
+    const container = navRef.current;
+    const active = container?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!container || !active) return;
+
+    // Scroll only the tab strip. scrollIntoView() can also move the page
+    // horizontally on mobile, clipping the brand header and page content.
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const nextLeft =
+      container.scrollLeft +
+      activeRect.left -
+      containerRect.left -
+      (container.clientWidth - activeRect.width) / 2;
+
+    container.scrollTo({ left: Math.max(0, nextLeft), behavior: "auto" });
   }, [pathname]);
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(28,26,23,0.96)] backdrop-blur">
-        <div className="container-shell flex items-start justify-between gap-3 py-3 sm:items-center sm:py-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <img src="/OwlzLogo.png" alt="Owl'z Corner" className="h-9 w-9 shrink-0 rounded-full border border-[var(--line)] object-cover" />
+        <div className="container-shell flex min-w-0 items-center justify-between gap-2 py-3 sm:gap-3 sm:py-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+            <img src="/OwlzLogo.png" alt="Owl'z Corner" className="h-8 w-8 shrink-0 rounded-full border border-[var(--line)] object-cover sm:h-9 sm:w-9" />
             <div className="min-w-0">
-              <div className="font-display text-lg leading-tight text-[var(--gold)] sm:text-xl">Owl&apos;z Corner</div>
+              <div className="truncate font-display text-base leading-tight text-[var(--gold)] sm:text-xl">Owl&apos;z Corner</div>
               <div className="truncate text-[11px] text-[var(--muted)] sm:text-xs">{sessionEmail}</div>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Link href="/" className="btn-secondary px-3 py-2 text-xs sm:text-sm">View site</Link>
-            <button onClick={() => void logout()} className="btn-secondary px-3 py-2 text-xs sm:text-sm">Log out</button>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Link href="/" className="btn-secondary whitespace-nowrap px-2.5 py-2 text-[11px] sm:px-3 sm:text-sm">View site</Link>
+            <button onClick={() => void logout()} className="btn-secondary whitespace-nowrap px-2.5 py-2 text-[11px] sm:px-3 sm:text-sm">Log out</button>
           </div>
         </div>
         <div className="container-shell">
-          <nav ref={navRef} aria-label="Admin sections" className="flex gap-2 overflow-x-auto pb-3 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]" style={{ touchAction: "pan-x" }}>
+          <nav ref={navRef} aria-label="Admin sections" className="flex min-w-0 max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-3 [scrollbar-width:thin] [-webkit-overflow-scrolling:touch]" style={{ touchAction: "pan-x" }}>
             {nav.map(item => {
               const active = item.href === "/admin" ? pathname === "/admin" : (pathname === item.href || pathname.startsWith(item.href + "/"));
               return (
@@ -56,7 +69,7 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
           </nav>
         </div>
       </div>
-      <main className="container-shell py-6 sm:py-8">
+      <main className="container-shell min-w-0 py-6 sm:py-8">
         <div className="mb-6">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Owlz Corner · Management</p>
           <h1 className="mt-2 font-display text-3xl text-[var(--text)] sm:text-[2rem]">{title}</h1>
