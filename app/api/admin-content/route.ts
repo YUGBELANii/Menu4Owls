@@ -22,6 +22,13 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const type = url.searchParams.get("type");
   try {
+    if (type === "contact-settings") {
+      if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const db = getServiceSupabase();
+      const { data, error } = await db.from("store_settings").select("whatsapp_number").eq("id", 1).single();
+      if (error) throw error;
+      return NextResponse.json({ whatsapp_number: data.whatsapp_number });
+    }
     if (type === "settings") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
       const db = getServiceSupabase();
@@ -171,6 +178,18 @@ async function handleMutate(req: Request) {
     return serverError("mutate:init", error);
   }
   try {
+    if (body.type === "contact-settings") {
+      const number = typeof body.whatsapp_number === "string" ? body.whatsapp_number.replace(/\\D/g, "") : "";
+      if (!/^[0-9]{10,15}$/.test(number)) {
+        return NextResponse.json({ error: "Enter a valid contact number with country code (10–15 digits)." }, { status: 400 });
+      }
+      const { data, error } = await db.from("store_settings")
+        .upsert({ id: 1, whatsapp_number: number }, { onConflict: "id" })
+        .select("whatsapp_number")
+        .single();
+      if (error) throw error;
+      return NextResponse.json({ whatsapp_number: data.whatsapp_number });
+    }
     if (body.type === "order-fulfillment") {
       if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid order ID is required." }, { status: 400 });
       if (!["delivery", "takeout"].includes(body.fulfillment_type)) return NextResponse.json({ error: "Fulfillment must be delivery or takeout." }, { status: 400 });
