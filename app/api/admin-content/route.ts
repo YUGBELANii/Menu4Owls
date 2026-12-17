@@ -184,7 +184,7 @@ async function handleMutate(req: Request) {
         return NextResponse.json({ error: "Enter a valid contact number with country code (10–15 digits)." }, { status: 400 });
       }
       const { data, error } = await db.from("store_settings")
-        .upsert({ id: 1, whatsapp_number: number }, { onConflict: "id" })
+        .update({ whatsapp_number: number }).eq("id", 1)
         .select("whatsapp_number")
         .single();
       if (error) throw error;
