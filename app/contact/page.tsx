@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { formatStoreWhatsAppNumber, useStoreContact } from "@/lib/use-store-contact";
 import Link from "next/link";
-import { WHATSAPP_NUMBER } from "@/lib/config";
 
 export default function ContactPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
+  const { whatsappNumber, loading: contactLoading } = useStoreContact();
 
   function send(e: React.FormEvent) {
     e.preventDefault();
+    if (!whatsappNumber) return;
     const lines = [
       "Hello Owlz Corner,",
       name ? `Name: ${name}` : "",
@@ -18,7 +20,7 @@ export default function ContactPage() {
       "",
       message || "I have a question.",
     ].filter(Boolean);
-    window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+    window.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
   }
 
   return (
@@ -43,7 +45,7 @@ export default function ContactPage() {
             <p className="mt-2 text-sm text-[var(--muted)]">Whether you&apos;re looking for something on the menu, have a question about your order, or simply want to say hello, you can reach us through any of the options below.</p>
             <dl className="mt-6 space-y-4 text-sm">
               <div><dt className="text-[var(--muted)]">Address</dt><dd className="mt-1 font-medium">Sindhi Colony, Tirora, Maharashtra</dd></div>
-              <div><dt className="text-[var(--muted)]">Phone / WhatsApp</dt><dd className="mt-1 font-medium"><a className="text-[var(--gold)] hover:underline" href={`https://wa.me/${WHATSAPP_NUMBER}`}>+91 80876 93869</a></dd></div>
+              <div><dt className="text-[var(--muted)]">Phone / WhatsApp</dt><dd className="mt-1 font-medium">{whatsappNumber ? <><a className="text-[var(--gold)] hover:underline" href={`https://wa.me/${whatsappNumber}`}>{formatStoreWhatsAppNumber(whatsappNumber)}</a> · <a className="text-[var(--gold)] hover:underline" href={`tel:+${whatsappNumber}`}>Call</a></> : <span className="text-[var(--muted)]">{contactLoading ? "Loading contact number…" : "Contact number temporarily unavailable"}</span>}</dd></div>
               <div><dt className="text-[var(--muted)]">Hours</dt><dd className="mt-1 font-medium">Mon – Sun · 6:00 PM – 3:00 AM</dd></div>
               <div><dt className="text-[var(--muted)]">Instagram</dt><dd className="mt-1 font-medium"><a className="text-[var(--gold)] hover:underline" href="https://instagram.com/owlzcorner" target="_blank" rel="noreferrer">@owlzcorner</a></dd></div>
             </dl>
@@ -61,7 +63,7 @@ export default function ContactPage() {
               <div><label className="label" htmlFor="name">Your name</label><input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></div>
               <div><label className="label" htmlFor="phone">Phone (optional)</label><input id="phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Your phone number" /></div>
               <div><label className="label" htmlFor="msg">Message</label><textarea id="msg" className="input min-h-32" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="How can we help?" required /></div>
-              <button type="submit" className="btn-primary w-full">Send on WhatsApp</button>
+              <button type="submit" disabled={!whatsappNumber || contactLoading} className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50">{contactLoading ? "Loading contact…" : "Send on WhatsApp"}</button>
             </form>
           </section>
         </div>

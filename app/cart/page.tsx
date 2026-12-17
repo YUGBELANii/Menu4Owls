@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/storefront/SiteHeader";
 import type { StoreStatus } from "@/lib/types";
-import { WHATSAPP_NUMBER } from "@/lib/config";
+import { useStoreContact } from "@/lib/use-store-contact";
 import { buildWhatsAppMessage, cartCount, cartSubtotal, cartTotal, deliveryFeeFor, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
@@ -17,6 +17,7 @@ export default function CartPage() {
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const { refresh: refreshWhatsAppNumber } = useStoreContact();
 
   useEffect(() => {
     (async () => {
@@ -46,6 +47,8 @@ export default function CartPage() {
       if (stRes.ok && typeof st?.is_open === "boolean") setStatus({ is_open: st.is_open, is_late: !!st.is_late, message: st.message || "" });
       const isOpen = stRes.ok && typeof st?.is_open === "boolean" ? st.is_open : status.is_open;
       if (!isOpen) throw new Error((st?.message) || status.message || "Owlz Corner is currently closed.");
+      // Resolve the current business number before creating the order.
+      const whatsappNumber = await refreshWhatsAppNumber();
       const { requestId, orderItems } = getOrCreateRequestId(cart);
       const res = await fetch("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: requestId, items: orderItems, fulfillment_type: fulfillment, policy_accepted: true }) });
       const result = await res.json().catch(() => null);
@@ -58,7 +61,7 @@ export default function CartPage() {
       const trustedFee = Number.isFinite(Number(result.delivery_fee)) ? Number(result.delivery_fee) : fee;
       const msg = buildWhatsAppMessage({ token: result.token, cart, fulfillment, total: trustedTotal, deliveryFee: trustedFee });
       try { const sorted = cart.map(({ id, qty }) => ({ id, qty })).sort((a,b)=>a.id.localeCompare(b.id)); sessionStorage.removeItem("owlzz_checkout_request_" + JSON.stringify(sorted)); } catch {}
-      window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+      window.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
     } catch (e: any) { setNotice(e?.message || "Checkout failed. Please try again."); }
     finally { setBusy(false); }
   }

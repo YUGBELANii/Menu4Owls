@@ -10,5 +10,4 @@ export const SUPABASE_ANON_KEY =
 
 export const DELIVERY_FEE = 20;
 export const MIN_CHAI_QTY = 5;
-export const WHATSAPP_NUMBER = "918087693869";
 export const POLICY_VERSION = "refund-policy-v1";

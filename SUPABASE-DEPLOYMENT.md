@@ -93,3 +93,15 @@ Configure these Vercel environment variables for the deployment environment:
 - `ADMIN_NOTIFICATION_EMAILS` (comma-separated administrator email allowlist)
 
 After the SQL checks pass, commit the prepared repository changes and push them through the existing GitHub-to-Vercel workflow. If that workflow is configured for automatic deployments, Vercel will build from the pushed branch; otherwise use the project's existing Vercel deployment procedure. Do not add service-role credentials to client files. The migration is prepared locally only; neither Supabase nor Vercel has been changed by this work.
+
+
+## Business WhatsApp contact setting
+
+Apply `supabase/migrations/20261217000100_store_whatsapp_contact.sql` after the existing store-settings migration. It adds `store_settings.whatsapp_number` and preserves the current production number (`918087693869`) as the initial value.
+
+The Next.js application reads the public number through `GET /api/store-contact` (server-side service-role query; only the phone number is returned). Authorized admins can update it from **Admin → Business Contact**. The mutation is handled by the protected `/api/admin-content` route and validates a 10–15 digit international number. No direct public table grants or client-side service-role credentials are needed.
+
+After applying the migration and deploying the app, verify:
+- Admin contact settings can read and save the number.
+- `/contact`, `/refund-policy`, and checkout WhatsApp handoff use the same value.
+- Unauthenticated requests cannot update the setting.
