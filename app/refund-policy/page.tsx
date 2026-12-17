@@ -55,7 +55,7 @@ export default function RefundPolicyPage() {
         <div className="mt-10 panel p-6">
           <h2 className="text-xl font-semibold">Need a hand?</h2>
           <p className="mt-2 text-sm text-[var(--muted)]">Keep your order token and a short explanation ready so we can understand the issue and help you faster.</p>
-          <a className="btn-primary mt-4" href={`https://wa.me/${whatsappNumber}`}>Contact us on WhatsApp</a>
+          {whatsappNumber ? <a className="btn-primary mt-4 inline-flex" href={`https://wa.me/${whatsappNumber}`}>Contact us on WhatsApp</a> : <p className="mt-4 text-sm text-[var(--muted)]">WhatsApp contact is temporarily unavailable.</p>}
           <p className="mt-4 text-xs text-[var(--muted)]">By accepting this policy at checkout, you confirm that you have read and understood it.</p>
         </div>
 
