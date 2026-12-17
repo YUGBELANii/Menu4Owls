@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { formatStoreWhatsAppNumber, useStoreContact } from "@/lib/use-store-contact";
 
-export const metadata = { title: "Refund & Order Policy | Owl'z Corner" };
 
 export default function RefundPolicyPage() {
   const { whatsappNumber } = useStoreContact();
