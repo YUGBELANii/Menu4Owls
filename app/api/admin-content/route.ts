@@ -179,7 +179,7 @@ async function handleMutate(req: Request) {
   }
   try {
     if (body.type === "contact-settings") {
-      const number = typeof body.whatsapp_number === "string" ? body.whatsapp_number.replace(/\\D/g, "") : "";
+      const number = typeof body.whatsapp_number === "string" ? Array.from(body.whatsapp_number).filter(char => char >= "0" && char <= "9").join("") : "";
       if (!/^[0-9]{10,15}$/.test(number)) {
         return NextResponse.json({ error: "Enter a valid contact number with country code (10–15 digits)." }, { status: 400 });
       }
