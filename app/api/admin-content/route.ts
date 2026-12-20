@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAnonServerSupabase, getServiceSupabase } from "@/lib/supabase/admin";
-import { isAdminRequest } from "@/lib/server/admin-auth";
+import { getAdminUser, isAdminRequest } from "@/lib/server/admin-auth";
 import { computeOrderTotal } from "@/lib/order-pricing";
 
 export const dynamic = "force-dynamic";
@@ -169,7 +169,8 @@ export async function GET(req: Request) {
 }
 
 async function handleMutate(req: Request) {
-  if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+  const adminUser = await getAdminUser(req);
+  if (!adminUser) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
   const body = await req.json().catch(() => ({} as any));
   let db: ReturnType<typeof getServiceSupabase>;
   try {
@@ -178,6 +179,22 @@ async function handleMutate(req: Request) {
     return serverError("mutate:init", error);
   }
   try {
+    if (body.type === "store-control") {
+      if (body.action !== "close" && body.action !== "open") {
+        return NextResponse.json({ error: "Invalid store action." }, { status: 400 });
+      }
+      if (body.action === "open" && adminUser.email !== "rajbelani449@gmail.com") {
+        return NextResponse.json({ error: "Only the designated store owner can reopen the cafe." }, { status: 403 });
+      }
+      const manualClosed = body.action === "close";
+      const { error } = await db.from("store_settings")
+        .update({ manual_closed: manualClosed, updated_at: new Date().toISOString() })
+        .eq("id", 1);
+      if (error) throw error;
+      const { data: status, error: statusError } = await db.rpc("get_store_status");
+      if (statusError) throw statusError;
+      return NextResponse.json({ manual_closed: manualClosed, status });
+    }
     if (body.type === "contact-settings") {
       const number = typeof body.whatsapp_number === "string" ? body.whatsapp_number.replace(/\D/g, "") : "";
       if (!/^[0-9]{10,15}$/.test(number)) {
