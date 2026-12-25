@@ -15,6 +15,11 @@ export default function AdminOrdersPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   // manual order
   const [mName, setMName] = useState(""); const [mPhone, setMPhone] = useState(""); const [mSource, setMSource] = useState<"whatsapp"|"phone">("whatsapp");
   const [mFulfillment, setMFulfillment] = useState<"delivery"|"takeout">("delivery");
@@ -29,19 +34,28 @@ export default function AdminOrdersPage() {
     return h;
   }
 
-  async function load() {
+  async function load(options: { append?: boolean } = {}) {
+    const append = Boolean(options.append);
+    const pageOffset = append ? offset : 0;
     setLoading(true); setErr(null);
     try {
       const headers = await authHeader();
+      const params = new URLSearchParams({ type: "orders", offset: String(pageOffset), limit: "50" });
+      if (search.trim()) params.set("search", search.trim());
+      if (dateFrom) params.set("from", dateFrom);
+      if (dateTo) params.set("to", dateTo);
       const [oRes, pRes] = await Promise.all([
-        fetch("/api/admin-content?type=orders", { headers, cache: "no-store" }),
+        fetch(`/api/admin-content?${params.toString()}`, { headers, cache: "no-store" }),
         fetch("/api/admin-content?type=products", { headers, cache: "no-store" }),
       ]);
       const oData = await oRes.json().catch(() => null);
       const pData = await pRes.json().catch(() => null);
       if (!oRes.ok) throw new Error(oData?.error || "Could not load orders.");
       if (!pRes.ok) throw new Error(pData?.error || "Could not load products.");
-      setOrders((oData?.orders || []) as any);
+      const pageOrders = (oData?.orders || []) as Order[];
+      setOrders(current => append ? [...current, ...pageOrders] : pageOrders);
+      setOffset(pageOffset + pageOrders.length);
+      setHasMore(Boolean(oData?.hasMore));
       setProducts((pData?.products || []) as any);
     } catch (e: any) {
       setErr(e?.message || "Could not load orders.");
@@ -51,7 +65,19 @@ export default function AdminOrdersPage() {
   }
   useEffect(() => { load(); }, []); // eslint-disable-line
 
-  const filtered = useMemo(() => filter === "all" ? orders : orders.filter(o => o.status === filter), [orders, filter]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => load(), 350);
+    return () => window.clearTimeout(timer);
+  }, [search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const channel = supabase.channel("admin-orders-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => load())
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const filtered = useMemo(() => filter === "all" ? orders : orders.filter(o => filter === "cancelled" ? ["cancelled", "canceled", "rejected"].includes(o.status) : o.status === filter), [orders, filter]);
 
   async function updateStatus(order: Order, status: "completed" | "cancelled") {
     setMsg(null); setErr(null);
@@ -160,6 +186,9 @@ export default function AdminOrdersPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-lg font-semibold">Recent orders</h2>
             <div className="flex flex-wrap items-center gap-2">
+              <input className="input w-full sm:w-48" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search token / customer" aria-label="Search orders" />
+              <input type="date" className="input w-full sm:w-auto" value={dateFrom} onChange={e => setDateFrom(e.target.value)} aria-label="Orders from date" />
+              <input type="date" className="input w-full sm:w-auto" value={dateTo} onChange={e => setDateTo(e.target.value)} aria-label="Orders to date" />
               <select className="input w-full sm:w-auto" value={filter} onChange={e=>setFilter(e.target.value)}>
                 <option value="all">All</option>
                 <option value="pending">Pending</option>
@@ -209,6 +238,7 @@ export default function AdminOrdersPage() {
                   </div>
                 </div>
               ))}
+              {hasMore && <button className="btn-secondary w-full" disabled={loading} onClick={() => load({ append: true })}>{loading ? "Loading…" : "Load older orders"}</button>}
             </div>
           )}
         </section>
