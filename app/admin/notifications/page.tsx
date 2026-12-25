@@ -11,6 +11,8 @@ export default function AdminNotificationsPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [promptTitle, setPromptTitle] = useState("Get order updates?");
+  const [promptMessage, setPromptMessage] = useState("Allow notifications for order updates and relevant offers. You can continue checkout either way.");
   // manual campaign
   const [title, setTitle] = useState(""); const [body, setBody] = useState(""); const [imageUrl, setImageUrl] = useState(""); const [destUrl, setDestUrl] = useState("/");
 
