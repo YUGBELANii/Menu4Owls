@@ -218,6 +218,19 @@
       return 'refused';
     }
 
+    try {
+      const promptResponse = await withTimeout(fetch("/api/customer-notification-prompt", { cache: "no-store" }), 3000, "Customer prompt copy request timed out.");
+      if (promptResponse.ok) {
+        const prompt = await promptResponse.json();
+        const heading = document.getElementById("push-opt-in-title");
+        const description = dialog.querySelector("p");
+        if (heading && typeof prompt.title === "string") heading.textContent = prompt.title;
+        if (description && typeof prompt.message === "string") description.textContent = prompt.message;
+      }
+    } catch (error) {
+      console.warn("Could not load customer opt-in text; using default copy:", error);
+    }
+
     const decision = await new Promise(resolve => {
       resolveDialog = resolve;
       pendingDecision = null;

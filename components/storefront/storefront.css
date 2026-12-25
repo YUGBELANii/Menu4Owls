@@ -182,3 +182,125 @@
   display: block;
   max-width: none;
 }
+
+
+/* Migration parity: customer notification opt-in */
+.push-opt-in-dialog { width:min(440px,calc(100vw - 28px)); max-width:calc(100vw - 28px); padding:0; border:1px solid var(--border); border-radius:18px; background:var(--surface); color:var(--text); box-shadow:0 24px 80px rgba(0,0,0,.5); }
+.push-opt-in-dialog::backdrop { background:rgba(0,0,0,.68); backdrop-filter:blur(3px); }
+.push-opt-in-card { padding:26px; }
+.push-opt-in-card h2 { margin:0 0 10px; font-family:"Fraunces",serif; font-size:1.5rem; }
+.push-opt-in-card p { color:var(--muted); line-height:1.6; }
+.push-opt-in-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:22px; }
+.push-opt-in-actions button,.store-share-button { border:1px solid var(--border); border-radius:999px; padding:10px 16px; font:inherit; font-size:.86rem; font-weight:650; cursor:pointer; }
+.push-opt-in-refuse,.store-share-button { background:var(--surface-2); color:var(--text); }
+.push-opt-in-accept { border-color:transparent !important; background:var(--gradient-accent); color:var(--bg); }
+
+/* Migration parity: Today's Drop */
+.storefront-legacy .todays-drop-section .category-title::before { background:#f0b35c; box-shadow:0 0 0 3px rgba(240,179,92,.16),0 0 14px rgba(240,179,92,.28); }
+.storefront-legacy .todays-drop-note { margin:-14px 0 12px 22px; color:var(--muted); font-family:"IBM Plex Mono",monospace; font-size:.7rem; letter-spacing:.04em; text-transform:uppercase; }
+
+/* Migration parity: customer reviews, using the existing dark/amber storefront tokens */
+.customer-reviews-section { padding:54px 0 64px; border-top:1px solid var(--border); background:var(--bg); }
+.customer-reviews-heading { margin-bottom:24px; }
+.customer-reviews-heading h2 { margin:4px 0 8px; color:var(--text); font-family:"Fraunces",serif; font-size:clamp(1.7rem,4vw,2.2rem); }
+.customer-reviews-heading > p:last-child { color:var(--muted); }
+.customer-reviews-grid { display:grid; grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr); gap:24px; align-items:start; }
+.customer-review-form,.customer-review-card { border:1px solid var(--border); border-radius:14px; background:var(--surface); padding:20px; }
+.customer-review-form { display:grid; gap:10px; }
+.customer-review-form label { color:var(--text); font-size:.88rem; font-weight:650; }
+.customer-review-form input,.customer-review-form textarea { width:100%; border:1px solid var(--border); border-radius:9px; background:var(--bg); color:var(--text); padding:11px 12px; font:inherit; }
+.customer-review-form textarea { min-height:110px; resize:vertical; }
+.customer-review-form button { min-height:42px; border:0; border-radius:999px; background:var(--gradient-accent); color:var(--bg); font-weight:700; cursor:pointer; }
+.customer-review-form button:disabled { opacity:.6; cursor:wait; }
+.customer-review-status,.customer-review-empty { color:var(--muted); font-size:.86rem; }
+.customer-review-list { display:grid; gap:12px; }
+.customer-review-card > div { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.customer-review-card strong { color:var(--text); }
+.customer-review-card time { color:var(--muted); font-size:.76rem; }
+.customer-review-card p { margin:10px 0 0; color:var(--muted); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.store-share-button { padding:7px 12px; }
+@media(max-width:760px) { .customer-reviews-grid { grid-template-columns:1fr; } }
+
+
+/* Website sharing and QR dialog */
+.customer-share-row { display:flex; justify-content:flex-end; margin-top:18px; }
+.share-dialog { width:min(420px,calc(100vw - 28px)); max-width:calc(100vw - 28px); max-height:min(90dvh,760px); padding:0; overflow:auto; border:1px solid var(--border); border-radius:18px; background:var(--surface); color:var(--text); box-shadow:0 24px 80px rgba(0,0,0,.5); }
+.share-dialog::backdrop { background:rgba(0,0,0,.68); backdrop-filter:blur(3px); }
+.share-dialog-content { position:relative; display:flex; flex-direction:column; align-items:center; gap:12px; padding:28px 24px 22px; text-align:center; }
+.share-dialog-content h3 { margin:0; font-family:"Fraunces",serif; font-size:1.55rem; }
+.share-dialog-description { max-width:310px; margin:0; color:var(--muted); font-size:.9rem; line-height:1.5; }
+.share-dialog-close { position:absolute; top:12px; right:12px; display:grid; place-items:center; width:34px; height:34px; border:1px solid var(--border); border-radius:50%; background:transparent; color:var(--muted); font-size:1.35rem; cursor:pointer; }
+.website-qr { display:grid; place-items:center; width:252px; min-height:252px; padding:16px; border:1px solid var(--border); border-radius:14px; background:#fff; color:#222; }
+.website-qr canvas,.website-qr img { display:block; max-width:100%; height:auto; }
+.share-primary-button,.share-secondary-button,.share-copy-button { width:min(100%,280px); min-height:42px; padding:10px 16px; border:1px solid var(--border); border-radius:999px; font:inherit; font-size:.9rem; font-weight:650; cursor:pointer; }
+.share-primary-button { border-color:transparent; background:var(--gradient-accent); color:var(--bg); }
+.share-secondary-button { background:var(--surface-2); color:var(--text); }
+.share-copy-button { background:transparent; color:var(--muted); }
+.share-status { min-height:18px; margin:0; color:var(--muted); font-size:.8rem; }
+
+/* Dialogs render outside .storefront-legacy, so give them their own opaque theme tokens. */
+.push-opt-in-dialog,
+.share-dialog {
+  --bg: #1c1a17;
+  --surface: #242019;
+  --surface-2: #2c2620;
+  --surface-3: #332c23;
+  --text: #f2ece2;
+  --muted: #c0b5a5;
+  --accent: #e8a33d;
+  --accent-strong: #f0b35c;
+  --border: #514638;
+  --gradient-accent: linear-gradient(135deg, #f0b35c 0%, #e8a33d 100%);
+  color-scheme: dark;
+  color: #f2ece2;
+  background-color: #242019 !important;
+  background-image: none;
+  opacity: 1;
+  isolation: isolate;
+}
+
+.push-opt-in-dialog,
+.share-dialog {
+  border: 1px solid #514638;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .72);
+}
+
+.push-opt-in-dialog::backdrop,
+.share-dialog::backdrop {
+  background: rgba(0, 0, 0, .82);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.push-opt-in-dialog .push-opt-in-card,
+.share-dialog .share-dialog-content {
+  color: #f2ece2;
+  background: #242019;
+}
+
+.push-opt-in-dialog .push-opt-in-card p,
+.share-dialog .share-dialog-description,
+.share-dialog .share-status {
+  color: #c0b5a5;
+}
+
+.push-opt-in-dialog .push-opt-in-refuse,
+.share-dialog .share-secondary-button {
+  color: #f2ece2;
+  background: #332c23;
+  border-color: #514638;
+}
+
+.push-opt-in-dialog .push-opt-in-accept,
+.share-dialog .share-primary-button {
+  color: #1c1a17;
+  background: linear-gradient(135deg, #f0b35c 0%, #e8a33d 100%);
+}
+
+.share-dialog .share-copy-button,
+.share-dialog .share-dialog-close {
+  color: #c0b5a5;
+  background: #2c2620;
+  border-color: #514638;
+}
+

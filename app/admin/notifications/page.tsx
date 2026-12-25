@@ -11,6 +11,8 @@ export default function AdminNotificationsPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [promptTitle, setPromptTitle] = useState("Get order updates?");
+  const [promptMessage, setPromptMessage] = useState("Allow notifications for order updates and relevant offers. You can continue checkout either way.");
   // manual campaign
   const [title, setTitle] = useState(""); const [body, setBody] = useState(""); const [imageUrl, setImageUrl] = useState(""); const [destUrl, setDestUrl] = useState("/");
 
@@ -28,6 +30,8 @@ export default function AdminNotificationsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Could not load notifications.");
       setSummary(data);
+      setPromptTitle(data?.settings?.customer_prompt_title || "Get order updates?");
+      setPromptMessage(data?.settings?.customer_prompt_message || "Allow notifications for order updates and relevant offers. You can continue checkout either way.");
     } catch (e: any) { setErr(e.message); }
     finally { setLoading(false); }
   }
@@ -38,6 +42,13 @@ export default function AdminNotificationsPage() {
     const res = await fetch("/api/notifications-admin", { method: "POST", headers: await authHeader(), body: JSON.stringify({ action: "settings", ...patch }) });
     const data = await res.json().catch(()=>null);
     if (!res.ok) setErr(data?.error || "Could not save settings."); else { setMsg("Settings saved."); load(); }
+  }
+
+  async function saveCustomerPrompt() {
+    setMsg(null); setErr(null);
+    const res = await fetch("/api/notifications-admin", { method: "POST", headers: await authHeader(), body: JSON.stringify({ action: "customer-prompt", title: promptTitle, message: promptMessage }) });
+    const data = await res.json().catch(()=>null);
+    if (!res.ok) setErr(data?.error || "Could not save customer opt-in text."); else { setMsg("Customer opt-in text saved."); load(); }
   }
 
   async function saveTemplate(t: any) {
@@ -107,6 +118,16 @@ export default function AdminNotificationsPage() {
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#d4a853]" checked={!!settings.closing_enabled} onChange={e=>saveSettings({ opening_enabled: !!settings.opening_enabled, closing_enabled: e.target.checked })} /> Closing notifications enabled</label>
               </div>
             )}
+          </section>
+
+          <section className="panel p-5">
+            <h2 className="text-lg font-semibold">Customer opt-in popup</h2>
+            <p className="mt-2 text-sm text-[var(--muted)]">Edit the heading and description shown when customers are asked to enable order notifications.</p>
+            <div className="mt-4 space-y-3">
+              <div><label className="label">Heading</label><input className="input" value={promptTitle} onChange={e=>setPromptTitle(e.target.value)} maxLength={120} /></div>
+              <div><label className="label">Description</label><textarea className="input min-h-24" value={promptMessage} onChange={e=>setPromptMessage(e.target.value)} maxLength={500} /></div>
+              <button className="btn-secondary w-full" type="button" onClick={saveCustomerPrompt}>Save popup text</button>
+            </div>
           </section>
 
           <section className="panel p-5">

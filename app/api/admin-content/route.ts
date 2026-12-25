@@ -53,9 +53,30 @@ export async function GET(req: Request) {
     if (type === "orders") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
       const db = getServiceSupabase();
-      const { data, error } = await db.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
+      const offsetRaw = Number(url.searchParams.get("offset") || 0);
+      const limitRaw = Number(url.searchParams.get("limit") || 50);
+      const offset = Number.isSafeInteger(offsetRaw) ? Math.max(0, Math.min(offsetRaw, 1000000)) : 0;
+      const limit = Number.isSafeInteger(limitRaw) ? Math.max(1, Math.min(limitRaw, 100)) : 50;
+      const from = (url.searchParams.get("from") || "").trim();
+      const to = (url.searchParams.get("to") || "").trim();
+      const search = (url.searchParams.get("search") || "").trim().slice(0, 80).replace(/[,%()]/g, " ");
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      const isValidDate = (value: string) => {
+        if (!datePattern.test(value)) return false;
+        const [year, month, day] = value.split("-").map(Number);
+        const parsed = new Date(Date.UTC(year, month - 1, day));
+        return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+      };
+      if ((from && !isValidDate(from)) || (to && !isValidDate(to)) || (from && to && from > to)) {
+        return NextResponse.json({ error: "Invalid order date filter." }, { status: 400 });
+      }
+      let query: any = db.from("orders").select("*").order("created_at", { ascending: false });
+      if (from) query = query.gte("created_at", new Date(`${from}T00:00:00+05:30`).toISOString());
+      if (to) query = query.lt("created_at", new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86400000).toISOString());
+      if (search) query = query.or(`order_token.ilike.%${search}%,customer_name.ilike.%${search}%,customer_phone.ilike.%${search}%`);
+      const { data, error } = await query.range(offset, offset + limit - 1);
       if (error) throw error;
-      return NextResponse.json({ orders: data || [] });
+      return NextResponse.json({ orders: data || [], hasMore: (data || []).length === limit, offset, limit });
     }
     if (type === "dashboard-metrics") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
@@ -207,6 +228,21 @@ async function handleMutate(req: Request) {
       if (error) throw error;
       return NextResponse.json({ whatsapp_number: data.whatsapp_number });
     }
+    if (body.type === "category-rename") {
+      const oldName = typeof body.old_name === "string" ? body.old_name.trim() : "";
+      const newName = typeof body.new_name === "string" ? body.new_name.trim() : "";
+      if (!oldName || oldName.length > 60 || !newName || newName.length > 60) {
+        return NextResponse.json({ error: "Category names must contain 1–60 characters." }, { status: 400 });
+      }
+      if (oldName.toLocaleLowerCase() === newName.toLocaleLowerCase()) {
+        return NextResponse.json({ error: "Choose a different category name." }, { status: 400 });
+      }
+      const { data, error } = await db.from("products").update({ category: newName }).eq("category", oldName).select("id");
+      if (error) throw error;
+      if (!data?.length) return NextResponse.json({ error: "No products were found in that category." }, { status: 404 });
+      return NextResponse.json({ renamed: data.length, old_name: oldName, new_name: newName });
+    }
+
     if (body.type === "order-fulfillment") {
       if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid order ID is required." }, { status: 400 });
       if (!["delivery", "takeout"].includes(body.fulfillment_type)) return NextResponse.json({ error: "Fulfillment must be delivery or takeout." }, { status: 400 });
