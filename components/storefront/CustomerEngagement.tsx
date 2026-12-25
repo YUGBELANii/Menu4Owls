@@ -75,7 +75,7 @@ export default function CustomerEngagement() {
             const script = document.createElement("script");
             script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
             script.async = true; script.dataset.owlzQrcode = "true";
-            script.onload = () => resolve(); script.onerror = () => reject(new Error("QR generator unavailable"));
+            script.onload = () => resolve(); script.onerror = () => { script.remove(); reject(new Error("QR generator unavailable")); };
             document.head.append(script);
           });
         }
