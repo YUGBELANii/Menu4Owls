@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { formatStoreWhatsAppNumber, useStoreContact } from "@/lib/use-store-contact";
 import Link from "next/link";
 
@@ -10,17 +11,24 @@ export default function ContactPage() {
   const [message, setMessage] = useState("");
   const { whatsappNumber, loading: contactLoading } = useStoreContact();
 
-  function send(e: React.FormEvent) {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+
+  async function send(e: React.FormEvent) {
     e.preventDefault();
-    if (!whatsappNumber) return;
-    const lines = [
-      "Hello Owlz Corner,",
-      name ? `Name: ${name}` : "",
-      phone ? `Phone: ${phone}` : "",
-      "",
-      message || "I have a question.",
-    ].filter(Boolean);
-    window.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
+    const cleanName = name.trim(); const cleanPhone = phone.trim(); const cleanMessage = message.trim();
+    if (!cleanName || !cleanMessage) { setStatus("Please enter your name and message."); return; }
+    setBusy(true); setStatus("");
+    try {
+      const { error } = await getBrowserSupabase().from("messages").insert({ name: cleanName, phone: cleanPhone, message: cleanMessage });
+      if (error) throw error;
+      setName(""); setPhone(""); setMessage("");
+      setStatus("Message sent. We will get back to you soon.");
+      try { (window as any).va?.("event", { name: "Contact Message Sent" }); } catch {}
+    } catch (error) {
+      console.error("Contact message submission failed:", error);
+      setStatus("Could not send your message right now. Please try again or contact us on WhatsApp.");
+    } finally { setBusy(false); }
   }
 
   return (
@@ -60,10 +68,12 @@ export default function ContactPage() {
             <h2 className="text-xl font-semibold">Send us a message</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">Fill this out and we&apos;ll get back to you as soon as we can.</p>
             <form onSubmit={send} className="mt-6 space-y-4">
-              <div><label className="label" htmlFor="name">Your name</label><input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></div>
+              <div><label className="label" htmlFor="name">Your name</label><input id="name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" required maxLength={80} /></div>
               <div><label className="label" htmlFor="phone">Phone (optional)</label><input id="phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Your phone number" /></div>
-              <div><label className="label" htmlFor="msg">Message</label><textarea id="msg" className="input min-h-32" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="How can we help?" required /></div>
-              <button type="submit" disabled={!whatsappNumber || contactLoading} className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50">{contactLoading ? "Loading contact…" : "Send on WhatsApp"}</button>
+              <div><label className="label" htmlFor="msg">Message</label><textarea id="msg" className="input min-h-32" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="How can we help?" required maxLength={2000} /></div>
+              <button type="submit" disabled={busy} className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Sending…" : "Send message"}</button>
+              <p className="text-sm text-[var(--muted)]" role="status" aria-live="polite">{status}</p>
+              {whatsappNumber && <a className="btn-secondary block w-full text-center" href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer">Contact us on WhatsApp instead</a>}
             </form>
           </section>
         </div>
