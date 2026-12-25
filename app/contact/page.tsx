@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { formatStoreWhatsAppNumber, useStoreContact } from "@/lib/use-store-contact";
 import Link from "next/link";
 
@@ -20,8 +19,13 @@ export default function ContactPage() {
     if (!cleanName || !cleanMessage) { setStatus("Please enter your name and message."); return; }
     setBusy(true); setStatus("");
     try {
-      const { error } = await getBrowserSupabase().from("messages").insert({ name: cleanName, phone: cleanPhone, message: cleanMessage });
-      if (error) throw error;
+      const response = await fetch("/api/contact-message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName, phone: cleanPhone, message: cleanMessage }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Could not send your message.");
       setName(""); setPhone(""); setMessage("");
       setStatus("Message sent. We will get back to you soon.");
       try { (window as any).va?.("event", { name: "Contact Message Sent" }); } catch {}
