@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:checkout-regression": "node --test tests/checkout-regression.test.js"
+    "test:checkout-regression": "node --test tests/checkout-regression.test.js",
+    "test:product-drop": "node --test tests/product-drop.test.js"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
