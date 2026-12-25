@@ -209,7 +209,7 @@ export default function AdminOrdersPage() {
                 <option value="cancelled">Cancelled</option>
                 <option value="rejected">Rejected</option>
               </select>
-              <button className="btn-secondary" onClick={load}>Refresh</button>
+              <button className="btn-secondary" onClick={() => void load()}>Refresh</button>
             </div>
           </div>
           {loading ? <p className="mt-4 text-[var(--muted)]">Loading orders...</p> : (
