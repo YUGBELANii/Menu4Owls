@@ -75,7 +75,7 @@ export default function AdminOrdersPage() {
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => load())
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(() => filter === "all" ? orders : orders.filter(o => filter === "cancelled" ? ["cancelled", "canceled", "rejected"].includes(o.status) : o.status === filter), [orders, filter]);
 
