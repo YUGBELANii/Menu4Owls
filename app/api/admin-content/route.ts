@@ -61,7 +61,13 @@ export async function GET(req: Request) {
       const to = (url.searchParams.get("to") || "").trim();
       const search = (url.searchParams.get("search") || "").trim().slice(0, 80).replace(/[,%()]/g, " ");
       const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
-      if ((from && !datePattern.test(from)) || (to && !datePattern.test(to)) || (from && to && from > to)) {
+      const isValidDate = (value: string) => {
+        if (!datePattern.test(value)) return false;
+        const [year, month, day] = value.split("-").map(Number);
+        const parsed = new Date(Date.UTC(year, month - 1, day));
+        return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+      };
+      if ((from && !isValidDate(from)) || (to && !isValidDate(to)) || (from && to && from > to)) {
         return NextResponse.json({ error: "Invalid order date filter." }, { status: 400 });
       }
       let query: any = db.from("orders").select("*").order("created_at", { ascending: false });
