@@ -22,6 +22,9 @@ export default function AdminProductsPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [newCat, setNewCat] = useState("");
+  const [renameFrom, setRenameFrom] = useState("");
+  const [renameTo, setRenameTo] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
 
   function deriveCategories(prods: any[]) {
     return Array.from(new Set(prods.map((x: any) => String(x.category || "").trim()).filter(Boolean)))
@@ -123,6 +126,23 @@ export default function AdminProductsPage() {
     if (!res.ok) setErr(data?.error || "Could not update availability."); else await load();
   }
 
+  async function renameCategory(e: React.FormEvent) {
+    e.preventDefault();
+    const oldName = renameFrom.trim(); const newName = renameTo.trim();
+    if (!oldName || !newName) { setErr("Choose the existing category and enter its new name."); return; }
+    if (!confirm(`Rename category "${oldName}" to "${newName}" for all its products?`)) return;
+    setRenameBusy(true); setMsg(null); setErr(null);
+    try {
+      const res = await fetch("/api/admin-content", { method: "POST", headers: await authHeader(), body: JSON.stringify({ type: "category-rename", old_name: oldName, new_name: newName }) });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not rename category.");
+      setMsg(`Renamed ${data.renamed} product(s) from "${oldName}" to "${newName}".`);
+      setRenameFrom(""); setRenameTo("");
+      await load();
+    } catch (error: any) { setErr(error?.message || "Could not rename category."); }
+    finally { setRenameBusy(false); }
+  }
+
   function addCategorySuggestion(e: React.FormEvent) {
     e.preventDefault();
     const n = newCat.trim(); if (!n) return;
@@ -173,6 +193,16 @@ export default function AdminProductsPage() {
               <input className="input" placeholder="New category name" value={newCat} onChange={e=>setNewCat(e.target.value)} />
               <button className="btn-secondary" type="submit">Add</button>
             </form>
+            <form onSubmit={renameCategory} className="mt-4 space-y-2 rounded-lg border border-[var(--line)] bg-[var(--bg-elev-2)] p-3">
+              <p className="text-sm font-medium">Rename existing category</p>
+              <select className="input" value={renameFrom} onChange={e => setRenameFrom(e.target.value)} required>
+                <option value="">Choose category</option>
+                {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+              </select>
+              <input className="input" value={renameTo} onChange={e => setRenameTo(e.target.value)} maxLength={60} placeholder="New category name" required />
+              <button className="btn-secondary w-full" type="submit" disabled={renameBusy || categories.length === 0}>{renameBusy ? "Renaming…" : "Rename category"}</button>
+            </form>
+
             <div className="mt-4 space-y-2">
               {categories.map(c => {
                 const count = products.filter(p => String(p.category || "").trim().toLowerCase() === c.name.toLowerCase()).length;
