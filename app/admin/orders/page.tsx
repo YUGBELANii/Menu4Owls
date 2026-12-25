@@ -20,6 +20,7 @@ export default function AdminOrdersPage() {
   const [dateTo, setDateTo] = useState("");
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
+  const [liveStatus, setLiveStatus] = useState("Connecting");
   // manual order
   const [mName, setMName] = useState(""); const [mPhone, setMPhone] = useState(""); const [mSource, setMSource] = useState<"whatsapp"|"phone">("whatsapp");
   const [mFulfillment, setMFulfillment] = useState<"delivery"|"takeout">("delivery");
@@ -72,8 +73,13 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     const channel = supabase.channel("admin-orders-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => load())
-      .subscribe();
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, payload => {
+        const order = payload.new as any;
+        setMsg(`New order received${order?.order_token ? ` · ${order.order_token}` : ""}.`);
+        void load();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, () => { void load(); })
+      .subscribe(status => setLiveStatus(status === "SUBSCRIBED" ? "Live updates connected" : status === "CHANNEL_ERROR" ? "Live updates unavailable" : "Connecting"));
     return () => { void supabase.removeChannel(channel); };
   }, [search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -184,7 +190,7 @@ export default function AdminOrdersPage() {
 
         <section className="panel p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-semibold">Recent orders</h2>
+            <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">Recent orders</h2><span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{liveStatus}</span></div>
             <div className="flex flex-wrap items-center gap-2">
               <input className="input w-full sm:w-48" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search token / customer" aria-label="Search orders" />
               <input type="date" className="input w-full sm:w-auto" value={dateFrom} onChange={e => setDateFrom(e.target.value)} aria-label="Orders from date" />
