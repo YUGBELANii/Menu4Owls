@@ -53,9 +53,24 @@ export async function GET(req: Request) {
     if (type === "orders") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
       const db = getServiceSupabase();
-      const { data, error } = await db.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
+      const offsetRaw = Number(url.searchParams.get("offset") || 0);
+      const limitRaw = Number(url.searchParams.get("limit") || 50);
+      const offset = Number.isSafeInteger(offsetRaw) ? Math.max(0, Math.min(offsetRaw, 1000000)) : 0;
+      const limit = Number.isSafeInteger(limitRaw) ? Math.max(1, Math.min(limitRaw, 100)) : 50;
+      const from = (url.searchParams.get("from") || "").trim();
+      const to = (url.searchParams.get("to") || "").trim();
+      const search = (url.searchParams.get("search") || "").trim().slice(0, 80).replace(/[,%()]/g, " ");
+      const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+      if ((from && !datePattern.test(from)) || (to && !datePattern.test(to)) || (from && to && from > to)) {
+        return NextResponse.json({ error: "Invalid order date filter." }, { status: 400 });
+      }
+      let query: any = db.from("orders").select("*").order("created_at", { ascending: false });
+      if (from) query = query.gte("created_at", new Date(`${from}T00:00:00+05:30`).toISOString());
+      if (to) query = query.lt("created_at", new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86400000).toISOString());
+      if (search) query = query.or(`order_token.ilike.%${search}%,customer_name.ilike.%${search}%,customer_phone.ilike.%${search}%`);
+      const { data, error } = await query.range(offset, offset + limit - 1);
       if (error) throw error;
-      return NextResponse.json({ orders: data || [] });
+      return NextResponse.json({ orders: data || [], hasMore: (data || []).length === limit, offset, limit });
     }
     if (type === "dashboard-metrics") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
