@@ -50,6 +50,7 @@ export default function CartPage() {
       // Resolve the current business number before creating the order.
       const whatsappNumber = await refreshWhatsAppNumber();
       const { requestId, orderItems } = getOrCreateRequestId(cart);
+      try { (window as any).va?.("event", { name: "Checkout Started" }); } catch {}
       const res = await fetch("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: requestId, items: orderItems, fulfillment_type: fulfillment, policy_accepted: true }) });
       const result = await res.json().catch(() => null);
       if (!res.ok || !result?.token || !result?.order_id) {
@@ -57,12 +58,17 @@ export default function CartPage() {
         if (result?.token && result?.order_id) throw new Error(`${message} (Order token: ${result.token})`);
         throw new Error(message);
       }
+      try { (window as any).va?.("event", { name: "Order Token Created" }); } catch {}
       const trustedTotal = Number.isFinite(Number(result.total)) ? Number(result.total) : total;
       const trustedFee = Number.isFinite(Number(result.delivery_fee)) ? Number(result.delivery_fee) : fee;
       const msg = buildWhatsAppMessage({ token: result.token, cart, fulfillment, total: trustedTotal, deliveryFee: trustedFee });
       try { const sorted = cart.map(({ id, qty }) => ({ id, qty })).sort((a,b)=>a.id.localeCompare(b.id)); sessionStorage.removeItem("owlzz_checkout_request_" + JSON.stringify(sorted)); } catch {}
+      try { (window as any).va?.("event", { name: "WhatsApp Order Opened" }); } catch {}
       window.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
-    } catch (e: any) { setNotice(e?.message || "Checkout failed. Please try again."); }
+    } catch (e: any) {
+      try { (window as any).va?.("event", { name: "Checkout Failed" }); } catch {}
+      setNotice(e?.message || "Checkout failed. Please try again.");
+    }
     finally { setBusy(false); }
   }
 
