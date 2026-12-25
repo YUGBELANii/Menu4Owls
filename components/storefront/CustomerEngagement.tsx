@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getBrowserSupabase } from "@/lib/supabase/browser";
 
 type Review = { id: string; name: string; comment: string; created_at: string };
 
@@ -18,12 +17,13 @@ export default function CustomerEngagement() {
 
   useEffect(() => {
     let active = true;
-    getBrowserSupabase().from("reviews").select("id,name,comment,created_at")
-      .order("created_at", { ascending: false }).limit(30)
-      .then(({ data, error }) => {
-        if (active && !error && Array.isArray(data)) setReviews(data as Review[]);
-        if (error) console.warn("Could not load customer reviews:", error.message);
-      });
+    fetch("/api/reviews", { cache: "no-store" })
+      .then(async response => {
+        const result = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(result?.error || "Could not load reviews.");
+        if (active && Array.isArray(result?.reviews)) setReviews(result.reviews as Review[]);
+      })
+      .catch(error => { if (active) console.warn("Could not load customer reviews:", error); });
     return () => { active = false; };
   }, []);
 
@@ -36,11 +36,14 @@ export default function CustomerEngagement() {
     setBusy(true);
     setStatus("");
     try {
-      const { data, error } = await getBrowserSupabase().from("reviews")
-        .insert({ name: cleanName, comment: cleanComment })
-        .select("id,name,comment,created_at").single();
-      if (error) throw error;
-      setReviews(current => [data as Review, ...current]);
+      const response = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName, comment: cleanComment }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.review) throw new Error(result?.error || "Could not submit review.");
+      setReviews(current => [result.review as Review, ...current]);
       setName("");
       setComment("");
       setStatus("Thanks for sharing your experience!");
