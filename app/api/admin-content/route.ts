@@ -228,6 +228,21 @@ async function handleMutate(req: Request) {
       if (error) throw error;
       return NextResponse.json({ whatsapp_number: data.whatsapp_number });
     }
+    if (body.type === "category-rename") {
+      const oldName = typeof body.old_name === "string" ? body.old_name.trim() : "";
+      const newName = typeof body.new_name === "string" ? body.new_name.trim() : "";
+      if (!oldName || oldName.length > 60 || !newName || newName.length > 60) {
+        return NextResponse.json({ error: "Category names must contain 1–60 characters." }, { status: 400 });
+      }
+      if (oldName.toLocaleLowerCase() === newName.toLocaleLowerCase()) {
+        return NextResponse.json({ error: "Choose a different category name." }, { status: 400 });
+      }
+      const { data, error } = await db.from("products").update({ category: newName }).eq("category", oldName).select("id");
+      if (error) throw error;
+      if (!data?.length) return NextResponse.json({ error: "No products were found in that category." }, { status: 404 });
+      return NextResponse.json({ renamed: data.length, old_name: oldName, new_name: newName });
+    }
+
     if (body.type === "order-fulfillment") {
       if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid order ID is required." }, { status: 400 });
       if (!["delivery", "takeout"].includes(body.fulfillment_type)) return NextResponse.json({ error: "Fulfillment must be delivery or takeout." }, { status: 400 });
