@@ -60,7 +60,7 @@ export async function GET(req: Request) {
       const from = (url.searchParams.get("from") || "").trim();
       const to = (url.searchParams.get("to") || "").trim();
       const search = (url.searchParams.get("search") || "").trim().slice(0, 80).replace(/[,%()]/g, " ");
-      const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
       const isValidDate = (value: string) => {
         if (!datePattern.test(value)) return false;
         const [year, month, day] = value.split("-").map(Number);
