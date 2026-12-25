@@ -121,6 +121,19 @@ export default function ContactPage() {
           <div className="flex items-center gap-2"><button type="button" className="store-share-button" onClick={openShareDialog}>Share ↗</button><Link href="/" className="btn-secondary">Menu</Link></div>
         </div>
       </header>
+      <dialog ref={shareDialogRef} className="share-dialog" aria-labelledby="share-website-title" onClose={() => setShareOpen(false)}>
+        <div className="share-dialog-content">
+          <button type="button" className="share-dialog-close" onClick={() => shareDialogRef.current?.close()} aria-label="Close share dialog">×</button>
+          <p className="eyebrow">Spread the word</p>
+          <h3 id="share-website-title">Share Owl&apos;z Corner</h3>
+          <p className="share-dialog-description">Send our menu to a friend or scan this QR code to open Owl&apos;z Corner.</p>
+          <div ref={qrHostRef} className="website-qr" aria-label="QR code for Owlz Corner website"><span>Preparing QR code…</span></div>
+          <button type="button" className="share-primary-button" onClick={downloadQr}>Download QR code</button>
+          <button type="button" className="share-secondary-button" onClick={shareWebsite}>Share website</button>
+          <button type="button" className="share-copy-button" onClick={copyWebsiteLink}>Copy website link</button>
+          <p className="share-status" role="status" aria-live="polite">{shareStatus}</p>
+        </div>
+      </dialog>
       <main className="container-shell py-12">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">Get in touch</p>
         <h1 className="section-title mt-2">Talk to us</h1>
