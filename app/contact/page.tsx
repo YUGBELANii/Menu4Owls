@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import "@/components/storefront/storefront.css";
 import { formatStoreWhatsAppNumber, useStoreContact } from "@/lib/use-store-contact";
 import Link from "next/link";
 
@@ -12,6 +13,80 @@ export default function ContactPage() {
 
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [shareStatus, setShareStatus] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
+  const qrHostRef = useRef<HTMLDivElement>(null);
+  const shareDialogRef = useRef<HTMLDialogElement>(null);
+
+  function openShareDialog() {
+    setShareStatus("");
+    shareDialogRef.current?.showModal();
+    setShareOpen(true);
+  }
+
+  useEffect(() => {
+    if (!shareOpen || !qrHostRef.current) return;
+    let cancelled = false;
+    async function renderQr() {
+      try {
+        const win = window as any;
+        if (!win.QRCode) {
+          await new Promise<void>((resolve, reject) => {
+            const existing = document.querySelector<HTMLScriptElement>("script[data-owlz-qrcode]");
+            if (existing) {
+              if (win.QRCode) { resolve(); return; }
+              existing.addEventListener("load", () => resolve(), { once: true });
+              existing.addEventListener("error", () => reject(new Error("QR generator unavailable")), { once: true });
+              return;
+            }
+            const script = document.createElement("script");
+            script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+            script.async = true; script.dataset.owlzQrcode = "true";
+            script.onload = () => resolve();
+            script.onerror = () => { script.remove(); reject(new Error("QR generator unavailable")); };
+            document.head.append(script);
+          });
+        }
+        if (cancelled || !qrHostRef.current || !win.QRCode) return;
+        qrHostRef.current.replaceChildren();
+        new win.QRCode(qrHostRef.current, { text: new URL("/", window.location.origin).href, width: 220, height: 220, colorDark: "#171717", colorLight: "#ffffff", correctLevel: win.QRCode.CorrectLevel.M });
+      } catch (error) {
+        if (!cancelled && qrHostRef.current) qrHostRef.current.textContent = "QR code is unavailable right now. You can still copy or share the website link.";
+        console.warn("Website QR generation failed:", error);
+      }
+    }
+    void renderQr();
+    return () => { cancelled = true; };
+  }, [shareOpen]);
+
+  function downloadQr() {
+    const canvas = qrHostRef.current?.querySelector("canvas");
+    const image = qrHostRef.current?.querySelector("img");
+    const dataUrl = canvas?.toDataURL("image/png") || image?.src;
+    if (!dataUrl) { setShareStatus("QR code is not ready yet."); return; }
+    const link = document.createElement("a"); link.href = dataUrl; link.download = "owlz-corner-qr.png";
+    document.body.append(link); link.click(); link.remove();
+  }
+
+  async function shareWebsite() {
+    const url = window.location.origin;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Owl'z Corner", text: "Check out the menu at Owl'z Corner!", url });
+        setShareStatus("Thanks for sharing!");
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setShareStatus("Website link copied.");
+      } else setShareStatus(url);
+    } catch (error) {
+      if ((error as { name?: string })?.name !== "AbortError") setShareStatus("Could not share automatically. Copy the website address from your browser.");
+    }
+  }
+
+  async function copyWebsiteLink() {
+    try { await navigator.clipboard.writeText(window.location.origin); setShareStatus("Website link copied!"); }
+    catch { setShareStatus(window.location.origin); }
+  }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -43,7 +118,7 @@ export default function ContactPage() {
             <img src="/OwlzLogo.png" alt="Owl'z Corner logo" className="h-10 w-10 rounded-full border border-[var(--line)] object-cover" />
             <span className="font-display text-xl text-[var(--gold)]">Owl&apos;z Corner</span>
           </Link>
-          <Link href="/" className="btn-secondary">Menu</Link>
+          <div className="flex items-center gap-2"><button type="button" className="store-share-button" onClick={openShareDialog}>Share ↗</button><Link href="/" className="btn-secondary">Menu</Link></div>
         </div>
       </header>
       <main className="container-shell py-12">
