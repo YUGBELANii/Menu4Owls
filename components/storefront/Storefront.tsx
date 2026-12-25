@@ -10,6 +10,8 @@ import type { Banner, Category, Product, StoreStatus } from "@/lib/types";
 import { cartCount } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
+import { getTodaysDropProducts, TODAYS_DROP_WINDOW_MS } from "@/lib/product-drop";
+import CustomerEngagement from "./CustomerEngagement";
 
 const fallbackStatus: StoreStatus = { is_open: false, is_late: false, message: "Checking store status…" };
 
@@ -39,6 +41,7 @@ export default function Storefront() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const { cart, addItem } = useCart();
   const [weekly, setWeekly] = useState<any[] | null>(null);
+  const [dropNow, setDropNow] = useState(() => Date.now());
 
   async function loadStatus() {
     try {
@@ -72,7 +75,7 @@ export default function Storefront() {
       try {
         // Categories are derived from product.category (legacy behavior).
         // Avoid querying a dedicated categories table that may not exist in this Supabase project.
-        const pRes = await supabase.from("products").select("id,name,price,category,image_url,description,available").order("name");
+        const pRes = await supabase.from("products").select("id,name,price,category,image_url,description,available,created_at").order("name");
         if (pRes.error) throw pRes.error;
         if (!mounted) return;
         const prods = (pRes.data || []) as Product[];
@@ -105,6 +108,22 @@ export default function Storefront() {
     const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % banners.length), 6000);
     return () => window.clearInterval(timer);
   }, [banners.length]);
+
+  useEffect(() => {
+    const nextExpiry = products.reduce<number | null>((nearest, product) => {
+      if (!product.created_at) return nearest;
+      const createdAt = Date.parse(product.created_at);
+      if (!Number.isFinite(createdAt)) return nearest;
+      const expiresAt = createdAt + TODAYS_DROP_WINDOW_MS;
+      if (expiresAt <= dropNow) return nearest;
+      return nearest === null || expiresAt < nearest ? expiresAt : nearest;
+    }, null);
+    if (nextExpiry === null) return;
+    const timer = window.setTimeout(() => setDropNow(Date.now()), Math.max(0, nextExpiry - Date.now()) + 50);
+    return () => window.clearTimeout(timer);
+  }, [products, dropNow]);
+
+  const todaysDrop = useMemo(() => getTodaysDropProducts(products, dropNow), [products, dropNow]);
 
   const categoryNames = useMemo(() => {
     const fromCats = categories.map(c => c.name).filter(Boolean);
@@ -245,6 +264,14 @@ export default function Storefront() {
             {error && <p className="empty-state">{error}</p>}
             {!loading && !error && groups.length === 0 && <p className="empty-state">No items found 😔</p>}
 
+            {!loading && !error && activeCategory === "all" && !query.trim() && todaysDrop.length > 0 && (
+              <section className="category-block todays-drop-section" aria-labelledby="todays-drop-title">
+                <h2 id="todays-drop-title" className="category-title">Today&apos;s Drop</h2>
+                <p className="todays-drop-note">Fresh additions · Featured for 48 hours</p>
+                {todaysDrop.map(product => <ProductRow key={`drop-${product.id}`} product={product} onAdd={addToCart} />)}
+              </section>
+            )}
+
             {!loading && !error && weekly && weekly.length > 0 && activeCategory === "all" && !query.trim() && (
               <section className="category-block leaderboard-section" aria-labelledby="leaderboard-title">
                 <h2 id="leaderboard-title" className="category-title">Most Ordered This Week</h2>
@@ -273,6 +300,8 @@ export default function Storefront() {
           </div>
         </div>
       </main>
+
+      <CustomerEngagement />
 
       <footer style={{ borderTop: "1px solid var(--border)", padding: "28px 0 90px" }}>
         <div className="container" style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", color: "var(--muted)", fontSize: "0.9rem" }}>
