@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import type { Order, Product } from "@/lib/types";
@@ -20,7 +20,8 @@ export default function AdminOrdersPage() {
   const [dateTo, setDateTo] = useState("");
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [liveStatus, setLiveStatus] = useState("Connecting");
+  const [liveStatus, setLiveStatus] = useState("Auto-refresh every 15s");
+  const knownOrderIdsRef = useRef<Set<string>>(new Set());
   // manual order
   const [mName, setMName] = useState(""); const [mPhone, setMPhone] = useState(""); const [mSource, setMSource] = useState<"whatsapp"|"phone">("whatsapp");
   const [mFulfillment, setMFulfillment] = useState<"delivery"|"takeout">("delivery");
@@ -54,7 +55,18 @@ export default function AdminOrdersPage() {
       if (!oRes.ok) throw new Error(oData?.error || "Could not load orders.");
       if (!pRes.ok) throw new Error(pData?.error || "Could not load products.");
       const pageOrders = (oData?.orders || []) as Order[];
-      setOrders(current => append ? [...current, ...pageOrders] : pageOrders);
+      if (!append) {
+        const previouslyKnown = knownOrderIdsRef.current;
+        const newOrders = pageOrders.filter(order => order.id && !previouslyKnown.has(order.id));
+        if (previouslyKnown.size > 0 && newOrders.length > 0) {
+          setMsg(`New order received${newOrders[0].order_token ? ` · ${newOrders[0].order_token}` : ""}.`);
+        }
+        knownOrderIdsRef.current = new Set(pageOrders.map(order => order.id).filter(Boolean));
+        setOrders(pageOrders);
+      } else {
+        pageOrders.forEach(order => { if (order.id) knownOrderIdsRef.current.add(order.id); });
+        setOrders(current => [...current, ...pageOrders]);
+      }
       setOffset(pageOffset + pageOrders.length);
       setHasMore(Boolean(oData?.hasMore));
       setProducts((pData?.products || []) as any);
@@ -72,15 +84,9 @@ export default function AdminOrdersPage() {
   }, [search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const channel = supabase.channel("admin-orders-live")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, payload => {
-        const order = payload.new as any;
-        setMsg(`New order received${order?.order_token ? ` · ${order.order_token}` : ""}.`);
-        void load();
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, () => { void load(); })
-      .subscribe(status => setLiveStatus(status === "SUBSCRIBED" ? "Live updates connected" : status === "CHANNEL_ERROR" ? "Live updates unavailable" : "Connecting"));
-    return () => { void supabase.removeChannel(channel); };
+    setLiveStatus("Auto-refresh every 15s");
+    const timer = window.setInterval(() => { void load(); }, 15000);
+    return () => window.clearInterval(timer);
   }, [search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(() => filter === "all" ? orders : orders.filter(o => filter === "cancelled" ? ["cancelled", "canceled", "rejected"].includes(o.status) : o.status === filter), [orders, filter]);
