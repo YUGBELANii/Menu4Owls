@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,6 +24,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="bg-[var(--bg)] text-[var(--text)] antialiased">
         {children}
+        <dialog id="push-opt-in" className="push-opt-in-dialog" aria-labelledby="push-opt-in-title">
+          <form method="dialog" className="push-opt-in-card">
+            <h2 id="push-opt-in-title">Get order updates?</h2>
+            <p>Allow notifications for order updates and relevant offers. You can continue checkout either way.</p>
+            <div className="push-opt-in-actions">
+              <button className="push-opt-in-refuse" type="button" id="push-opt-in-refuse">No thanks</button>
+              <button className="push-opt-in-accept" type="button" id="push-opt-in-accept">Enable Notifications</button>
+            </div>
+          </form>
+        </dialog>
+        <Script src="/customer-push.js" strategy="afterInteractive" />
+        <Script src="/vercel-analytics-loader.js" strategy="afterInteractive" />
       </body>
     </html>
   );
