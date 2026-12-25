@@ -13,6 +13,10 @@
     Boolean(localIPv4) || /^\[?f[cd][0-9a-f]{2}:/i.test(host) || /^\[?fe[89ab][0-9a-f]:/i.test(host);
   if (localHost || window.location.protocol === 'file:') return;
 
+  // Preserve the legacy event queue until Vercel's scripts finish loading.
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+
   for (const src of ['/_vercel/insights/script.js', '/_vercel/speed-insights/script.js']) {
     const script = document.createElement('script');
     script.defer = true;
