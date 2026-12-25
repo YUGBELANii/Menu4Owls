@@ -11,7 +11,6 @@ import { cartCount } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
 import { getTodaysDropProducts, TODAYS_DROP_WINDOW_MS } from "@/lib/product-drop";
-import CustomerEngagement from "./CustomerEngagement";
 
 const fallbackStatus: StoreStatus = { is_open: false, is_late: false, message: "Checking store status…" };
 
@@ -300,8 +299,6 @@ export default function Storefront() {
           </div>
         </div>
       </main>
-
-      <CustomerEngagement />
 
       <footer style={{ borderTop: "1px solid var(--border)", padding: "28px 0 90px" }}>
         <div className="container" style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", color: "var(--muted)", fontSize: "0.9rem" }}>
