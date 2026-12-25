@@ -237,3 +237,70 @@
 .share-secondary-button { background:var(--surface-2); color:var(--text); }
 .share-copy-button { background:transparent; color:var(--muted); }
 .share-status { min-height:18px; margin:0; color:var(--muted); font-size:.8rem; }
+
+/* Dialogs render outside .storefront-legacy, so give them their own opaque theme tokens. */
+.push-opt-in-dialog,
+.share-dialog {
+  --bg: #1c1a17;
+  --surface: #242019;
+  --surface-2: #2c2620;
+  --surface-3: #332c23;
+  --text: #f2ece2;
+  --muted: #c0b5a5;
+  --accent: #e8a33d;
+  --accent-strong: #f0b35c;
+  --border: #514638;
+  --gradient-accent: linear-gradient(135deg, #f0b35c 0%, #e8a33d 100%);
+  color-scheme: dark;
+  color: #f2ece2;
+  background-color: #242019 !important;
+  background-image: none;
+  opacity: 1;
+  isolation: isolate;
+}
+
+.push-opt-in-dialog,
+.share-dialog {
+  border: 1px solid #514638;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .72);
+}
+
+.push-opt-in-dialog::backdrop,
+.share-dialog::backdrop {
+  background: rgba(0, 0, 0, .82);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.push-opt-in-dialog .push-opt-in-card,
+.share-dialog .share-dialog-content {
+  color: #f2ece2;
+  background: #242019;
+}
+
+.push-opt-in-dialog .push-opt-in-card p,
+.share-dialog .share-dialog-description,
+.share-dialog .share-status {
+  color: #c0b5a5;
+}
+
+.push-opt-in-dialog .push-opt-in-refuse,
+.share-dialog .share-secondary-button {
+  color: #f2ece2;
+  background: #332c23;
+  border-color: #514638;
+}
+
+.push-opt-in-dialog .push-opt-in-accept,
+.share-dialog .share-primary-button {
+  color: #1c1a17;
+  background: linear-gradient(135deg, #f0b35c 0%, #e8a33d 100%);
+}
+
+.share-dialog .share-copy-button,
+.share-dialog .share-dialog-close {
+  color: #c0b5a5;
+  background: #2c2620;
+  border-color: #514638;
+}
+
