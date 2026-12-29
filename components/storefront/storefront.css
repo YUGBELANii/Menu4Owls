@@ -206,3 +206,27 @@
   .storefront-legacy .combo-item-name-row > .text-xs { grid-column: 1; grid-row: 3; }
   .storefront-legacy .combo-item-row .item-desc { line-height: 1.5; }
 }
+
+
+/* Combo offer is a menu row with explicit responsive regions, not the generic
+   product-name flex row. This prevents long names/prices/actions competing. */
+.storefront-legacy .combo-offer,
+.storefront-legacy .combo-item-row,
+.storefront-legacy .combo-item-row * { min-width: 0; }
+.storefront-legacy .combo-offer { width: 100%; display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+.storefront-legacy .combo-offer-title { font-size: 1.02rem; font-weight: 650; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; }
+.storefront-legacy .combo-offer-purchase { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.storefront-legacy .combo-offer-pricing { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.storefront-legacy .combo-offer-compare { color: var(--muted); font-size: .8rem; text-decoration: line-through; white-space: nowrap; }
+.storefront-legacy .combo-offer-purchase .order-btn { margin: 0; }
+.storefront-legacy .combo-offer .item-desc { max-width: none; overflow-wrap: anywhere; word-break: normal; }
+@media (max-width: 420px) {
+  .storefront-legacy .combo-offer-purchase { gap: 8px; }
+  .storefront-legacy .combo-offer-purchase .order-btn { padding: 7px 10px; font-size: .74rem; }
+}
+
+/* Ensure admin page sections and nested cards shrink to the viewport. */
+.admin-page,
+.admin-page main,
+.admin-page section,
+.admin-page form { min-width: 0; max-width: 100%; }
