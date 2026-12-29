@@ -20,7 +20,9 @@ export default function AdminOrdersPage() {
   const [dateTo, setDateTo] = useState("");
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [liveStatus, setLiveStatus] = useState("Auto-refresh every 15s");
+  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
+  const hasLoadedRef = useRef(false);
+  const loadInFlightRef = useRef(false);
   const knownOrderIdsRef = useRef<Set<string>>(new Set());
   // manual order
   const [mName, setMName] = useState(""); const [mPhone, setMPhone] = useState(""); const [mSource, setMSource] = useState<"whatsapp"|"phone">("whatsapp");
@@ -36,10 +38,14 @@ export default function AdminOrdersPage() {
     return h;
   }
 
-  async function load(options: { append?: boolean } = {}) {
+  async function load(options: { append?: boolean; silent?: boolean } = {}) {
     const append = Boolean(options.append);
+    const silent = Boolean(options.silent);
+    if (loadInFlightRef.current) return;
+    loadInFlightRef.current = true;
     const pageOffset = append ? offset : 0;
-    setLoading(true); setErr(null);
+    if (!silent && !hasLoadedRef.current) setLoading(true);
+    if (!silent) setErr(null);
     try {
       const headers = await authHeader();
       const params = new URLSearchParams({ type: "orders", offset: String(pageOffset), limit: "50" });
@@ -73,7 +79,9 @@ export default function AdminOrdersPage() {
     } catch (e: any) {
       setErr(e?.message || "Could not load orders.");
     } finally {
-      setLoading(false);
+      hasLoadedRef.current = true;
+      loadInFlightRef.current = false;
+      if (!silent) setLoading(false);
     }
   }
   useEffect(() => { load(); }, []); // eslint-disable-line
@@ -84,10 +92,10 @@ export default function AdminOrdersPage() {
   }, [search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    setLiveStatus("Auto-refresh every 15s");
-    const timer = window.setInterval(() => { void load(); }, 15000);
+    if (!autoRefreshEnabled) return;
+    const timer = window.setInterval(() => { void load({ silent: true }); }, 15000);
     return () => window.clearInterval(timer);
-  }, [search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [autoRefreshEnabled, search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = useMemo(() => filter === "all" ? orders : orders.filter(o => filter === "cancelled" ? ["cancelled", "canceled", "rejected"].includes(o.status) : o.status === filter), [orders, filter]);
 
@@ -196,7 +204,7 @@ export default function AdminOrdersPage() {
 
         <section className="panel min-w-0 p-3 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">Recent orders</h2><span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{liveStatus}</span></div>
+            <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">Recent orders</h2><span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{autoRefreshEnabled ? "Auto-refresh · 15s" : "Auto-refresh paused"}</span></div>
             <div className="flex flex-wrap items-center gap-2">
               <input className="input w-full sm:w-48" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search token / customer" aria-label="Search orders" />
               <input type="date" className="input w-full sm:w-auto" value={dateFrom} onChange={e => setDateFrom(e.target.value)} aria-label="Orders from date" />
@@ -209,10 +217,11 @@ export default function AdminOrdersPage() {
                 <option value="cancelled">Cancelled</option>
                 <option value="rejected">Rejected</option>
               </select>
+              <button className="btn-secondary" onClick={() => setAutoRefreshEnabled(value => !value)}>{autoRefreshEnabled ? "Pause auto-refresh" : "Resume auto-refresh"}</button>
               <button className="btn-secondary" onClick={() => void load()}>Refresh</button>
             </div>
           </div>
-          {loading ? <p className="mt-4 text-[var(--muted)]">Loading orders...</p> : (
+          {loading && orders.length === 0 ? <p className="mt-4 text-[var(--muted)]">Loading orders...</p> : (
             <div className="mt-4 space-y-4">
               {filtered.length === 0 && <p className="text-[var(--muted)]">No orders found.</p>}
               {filtered.map(order => (
