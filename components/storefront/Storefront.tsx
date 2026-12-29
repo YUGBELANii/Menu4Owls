@@ -262,18 +262,30 @@ export default function Storefront() {
             {!loading && !error && activeCategory === "all" && !query.trim() && visitorCollectionId && (
               <section className="category-block" aria-label="Combo offers">
                 <h2 className="category-title">Combo Offers</h2>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {comboData.combos.filter((combo) => combo.collection_id === visitorCollectionId).map((combo) => (
-                    <article key={combo.id} className="overflow-hidden rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--gradient-surface)", color: "var(--text)" }}>
-                      <div className="min-w-0">
-                        <h4 className="font-semibold" style={{ color: "var(--text)" }}>{combo.products?.name}</h4>
-                        <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
-                        <div className="mt-2 flex items-center gap-2"><strong style={{ color: "var(--accent)" }}>₹{Number(combo.products?.price || 0).toFixed(0)}</strong>{combo.compare_at_price && <span className="text-xs line-through" style={{ color: "var(--muted)" }}>₹{Number(combo.compare_at_price).toFixed(0)}</span>}</div>
+                {comboData.combos.filter((combo) => combo.collection_id === visitorCollectionId).map((combo) => (
+                  <div className="item-row" key={combo.id}>
+                    <div className="item-content">
+                      <div className="item-details">
+                        <div className="item-name-row">
+                          <span className="item-name">{combo.products?.name}</span>
+                          <span className="item-leader" />
+                          <span className="item-price">₹{Number(combo.products?.price || 0).toFixed(0)}</span>
+                          {combo.compare_at_price && (
+                            <span className="text-xs line-through" style={{ color: "var(--muted)" }}>₹{Number(combo.compare_at_price).toFixed(0)}</span>
+                          )}
+                          <button
+                            type="button"
+                            className="order-btn"
+                            onClick={() => addItem({ id: combo.products.id, name: combo.products.name, price: Number(combo.products.price) }, 1)}
+                          >
+                            Add to Cart
+                          </button>
+                        </div>
+                        <p className="item-desc">{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
                       </div>
-                      <button type="button" className="order-btn mt-3 w-full" onClick={() => addItem({ id: combo.products.id, name: combo.products.name, price: Number(combo.products.price) }, 1)}>Add combo to cart</button>
-                    </article>
-                  ))}
-                </div>
+                    </div>
+                  </div>
+                ))}
               </section>
             )}
             {!loading && !error && weekly && weekly.length > 0 && activeCategory === "all" && !query.trim() && (
