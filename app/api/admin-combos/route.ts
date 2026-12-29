@@ -103,6 +103,11 @@ export async function DELETE(req: Request) {
   try {
     if (body.type === "collection") {
       if (!UUID.test(String(body.id || ""))) return NextResponse.json({ error: "Invalid collection." }, { status: 400 });
+      const { data: attached, error: attachedError } = await db.from("combos").select("product_id").eq("collection_id", body.id);
+      if (attachedError) throw attachedError;
+      for (const item of attached || []) {
+        await db.from("products").update({ available: false, category: "Archived Combo" }).eq("id", item.product_id);
+      }
       const { error } = await db.from("combo_collections").delete().eq("id", body.id);
       if (error) throw error;
       return NextResponse.json({ ok: true });
@@ -112,7 +117,7 @@ export async function DELETE(req: Request) {
     if (readError) throw readError;
     const { error } = await db.from("combos").delete().eq("id", body.id);
     if (error) throw error;
-    if (combo?.product_id) await db.from("products").delete().eq("id", combo.product_id);
+    if (combo?.product_id) await db.from("products").update({ available: false, category: "Archived Combo" }).eq("id", combo.product_id);
     return NextResponse.json({ ok: true });
   } catch (error: any) {
     console.error("[admin-combos] delete:", error?.message || error);
