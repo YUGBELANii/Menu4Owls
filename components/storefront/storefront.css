@@ -294,3 +294,17 @@
     justify-self: start;
   }
 }
+
+
+/* Match ordinary menu item order: name, description, then price + action. */
+.storefront-legacy .category-block .combo-item-row .combo-offer {
+  grid-template-areas: "title" "description" "purchase";
+  gap: 7px;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-description {
+  grid-area: description;
+  margin: 0;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-purchase {
+  grid-area: purchase;
+}
