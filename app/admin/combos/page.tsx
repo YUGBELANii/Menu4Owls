@@ -34,7 +34,7 @@ export default function AdminCombosPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not load combos.");
       setCollections(data.collections || []); setCombos(data.combos || []); setProducts(data.products || []);
-      if (!collectionId && data.collections?.length) setCollectionId(data.collections[0].id);
+      if (!data.collections?.some((collection: Collection) => collection.id === collectionId)) setCollectionId(data.collections?.[0]?.id || "");
     } catch (e: any) { setError(e.message || "Could not load combo data."); }
     finally { setLoading(false); }
   }
