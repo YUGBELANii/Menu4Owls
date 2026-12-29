@@ -9,6 +9,7 @@ const nav = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/products", label: "Products" },
+  { href: "/admin/combos", label: "Combos" },
   { href: "/admin/promotions", label: "Promotions" },
   { href: "/admin/store-status", label: "Store Status" },
   { href: "/admin/notifications", label: "Notifications" },
