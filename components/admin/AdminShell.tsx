@@ -36,7 +36,7 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
   }, [pathname]);
 
   return (
-    <div className="min-h-screen min-w-0 overflow-x-clip bg-[var(--bg)]">
+    <div className="admin-page min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-[var(--bg)]">
       <div className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(28,26,23,0.96)] backdrop-blur">
         <div className="container-shell flex min-w-0 items-center justify-between gap-2 py-3 sm:gap-3 sm:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
