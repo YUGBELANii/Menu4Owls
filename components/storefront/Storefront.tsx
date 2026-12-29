@@ -266,6 +266,7 @@ export default function Storefront() {
                   <div className="item-row combo-item-row" key={combo.id}>
                     <div className="combo-offer">
                       <div className="combo-offer-title">{combo.products?.name}</div>
+                      <p className="item-desc combo-offer-description">{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
                       <div className="combo-offer-purchase">
                         <div className="combo-offer-pricing">
                           <span className="item-price">₹{Number(combo.products?.price || 0).toFixed(0)}</span>
@@ -281,7 +282,6 @@ export default function Storefront() {
                           Add to Cart
                         </button>
                       </div>
-                      <p className="item-desc">{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
                     </div>
                   </div>
                 ))}
