@@ -185,3 +185,24 @@
 @media (prefers-reduced-motion: reduce) {
   .storefront-legacy .cart-toggle { transition: none; }
 }
+
+
+/* Responsive combo offer layout: title, pricing and action use separate
+   rows on compact screens instead of competing for one horizontal line. */
+.storefront-legacy .combo-item-row,
+.storefront-legacy .combo-item-row .item-content,
+.storefront-legacy .combo-item-row .item-details { min-width: 0; width: 100%; }
+.storefront-legacy .combo-item-name-row { min-width: 0; flex-wrap: wrap; }
+.storefront-legacy .combo-item-name { flex: 1 1 100%; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.storefront-legacy .combo-item-name-row .item-leader { display: none; }
+.storefront-legacy .combo-item-name-row .item-price { margin-right: 2px; }
+.storefront-legacy .combo-item-name-row .order-btn { margin-left: auto; }
+.storefront-legacy .combo-item-row .item-desc { max-width: none; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .storefront-legacy .combo-item-name-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px 12px; }
+  .storefront-legacy .combo-item-name { grid-column: 1 / -1; }
+  .storefront-legacy .combo-item-name-row .item-price { grid-column: 1; grid-row: 2; }
+  .storefront-legacy .combo-item-name-row .order-btn { grid-column: 2; grid-row: 2; margin: 0; }
+  .storefront-legacy .combo-item-name-row > .text-xs { grid-column: 1; grid-row: 3; }
+  .storefront-legacy .combo-item-row .item-desc { line-height: 1.5; }
+}
