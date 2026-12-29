@@ -50,9 +50,12 @@ export async function POST(req: Request) {
     const { data: selected, error: selectedError } = await db.from("products").select("id,name,price,available,category").in("id", normalized.map((item: any) => item.product_id));
     if (selectedError) throw selectedError;
     if (!selected || selected.length !== normalized.length || selected.some((p: any) => !p.available || p.category === "Combo")) return NextResponse.json({ error: "One or more selected products are unavailable." }, { status: 400 });
-    const original = normalized.reduce((sum: number, item: any) => sum + Number(selected.find((p: any) => p.id === item.product_id).price) * item.quantity, 0);
+    const selectedById = new Map<string, any>(selected.map((product: any) => [product.id, product]));
+    const chosenProducts = normalized.map((item: any) => selectedById.get(item.product_id));
+    if (chosenProducts.some((product: any) => !product)) return NextResponse.json({ error: "One or more selected products could not be found." }, { status: 400 });
+    const original = normalized.reduce((sum: number, item: any) => sum + Number(selectedById.get(item.product_id)?.price ?? 0) * item.quantity, 0);
     const compareAt = Number.isFinite(Number(body.compare_at_price)) && Number(body.compare_at_price) > price ? Number(body.compare_at_price) : original > price ? original : null;
-    const description = normalized.map((item: any) => `${item.quantity} × ${selected.find((p: any) => p.id === item.product_id).name}`).join(" + ");
+    const description = normalized.map((item: any) => `${item.quantity} × ${selectedById.get(item.product_id)?.name}`).join(" + ");
     const { data: product, error: productError } = await db.from("products").insert({ name, description, price, category: "Combo", available: body.active !== false, image_url: typeof body.image_url === "string" && /^https:\/\//i.test(body.image_url) ? body.image_url : null }).select("id").single();
     if (productError) throw productError;
     const { data: combo, error: comboError } = await db.from("combos").insert({ collection_id: collectionId, product_id: product.id, compare_at_price: compareAt, display_order: Number(body.display_order) || 0, active: body.active !== false }).select().single();
