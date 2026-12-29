@@ -135,3 +135,53 @@
   .storefront-legacy .container { padding: 0 16px; }
   .storefront-legacy .item-image-wrap { width: 92px; height: 84px; flex-basis: 92px; }
 }
+
+/* Quick-cart experiment: a persistent, full-width review action appears only after
+   the first item is added. This keeps add-to-cart non-navigating while making the
+   next action obvious on mobile and desktop. */
+.storefront-legacy .cart-widget {
+  left: 50%;
+  right: auto;
+  width: min(calc(100% - 32px), 520px);
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom));
+}
+.storefront-legacy .cart-widget:has(.cart-count-badge[data-count="0"]) {
+  display: none;
+}
+.storefront-legacy .cart-toggle {
+  width: 100%;
+  min-height: 58px;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 15px;
+  padding: 14px 20px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.42), 0 0 0 1px rgba(232,163,61,0.2);
+}
+.storefront-legacy .cart-toggle > span:not(.cart-count-badge) {
+  display: none;
+}
+.storefront-legacy .cart-toggle::after {
+  content: "Review order  →";
+  font-size: 0.96rem;
+  letter-spacing: 0.01em;
+}
+.storefront-legacy .cart-count-badge {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 25px;
+  height: 25px;
+  line-height: 1;
+  background: #1c1a17;
+  color: var(--accent);
+  border: 1px solid rgba(28,26,23,0.3);
+}
+.storefront-legacy .cart-toggle:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront-legacy .cart-toggle { transition: none; }
+}
