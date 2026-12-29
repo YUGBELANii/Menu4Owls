@@ -37,7 +37,7 @@ GitHub compare result:
 
 - Base: `main` at `9cc605ac5ed35b8a60a4fef66a39635baac8355c`
 - Head: `migration/nextjs-app-router` at `b99e20e56a4181825441a1c40476b6c60b191c4a`
-- Head is **28 commits ahead and 40 commits behind**.
+- Head is **29 commits ahead and 40 commits behind**.
 - GitHub reports the branches as diverged.
 
 This makes a direct merge unsafe without reconciling the branch against current `main` and re-running validation. Do not force-merge or assume the deployment preview resolves source-branch divergence.
