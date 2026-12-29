@@ -35,6 +35,7 @@ export default function Storefront() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const { cart, addItem } = useCart();
   const [weekly, setWeekly] = useState<any[] | null>(null);
+  const [comboData, setComboData] = useState<{ collections: any[]; combos: any[] }>({ collections: [], combos: [] });
 
   async function loadStatus() {
     try {
@@ -75,6 +76,7 @@ export default function Storefront() {
     })();
     loadStatus();
     loadBanners();
+    fetch("/api/combos", { cache: "no-store" }).then(res => res.ok ? res.json() : null).then(data => { if (mounted && data) setComboData({ collections: data.collections || [], combos: data.combos || [] }); }).catch(() => {});
     // weekly leaderboard (best-effort, legacy feature)
     (async () => {
       try {
@@ -208,6 +210,32 @@ export default function Storefront() {
             {error && <p className="empty-state">{error}</p>}
             {!loading && !error && groups.length === 0 && <p className="empty-state">No items found 😔</p>}
 
+
+            {!loading && !error && activeCategory === "all" && !query.trim() && comboData.collections.some((collection) => comboData.combos.some((combo) => combo.collection_id === collection.id)) && (
+              <section className="category-block" aria-label="Combo offers">
+                <h2 className="category-title">Combo Offers</h2>
+                {comboData.collections.filter((collection) => comboData.combos.some((combo) => combo.collection_id === collection.id)).map((collection) => (
+                  <div key={collection.id} className="mb-6">
+                    <h3 className="mb-3 text-lg font-semibold text-[var(--gold)]">{collection.name}</h3>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {comboData.combos.filter((combo) => combo.collection_id === collection.id).map((combo) => (
+                        <article key={combo.id} className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-3">
+                          <div className="flex items-start gap-3">
+                            {PRODUCT_IMAGES_ENABLED && combo.products?.image_url ? <img src={combo.products.image_url} alt={combo.products.name} className="h-20 w-20 shrink-0 rounded-lg object-cover" /> : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-elev)] text-2xl" aria-hidden="true">🍱</div>}
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-semibold text-[var(--text)]">{combo.products?.name}</h4>
+                              <p className="mt-1 text-xs text-[var(--muted)]">{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
+                              <div className="mt-2 flex items-center gap-2"><strong className="text-[var(--gold)]">₹{Number(combo.products?.price || 0).toFixed(0)}</strong>{combo.compare_at_price && <span className="text-xs text-[var(--muted)] line-through">₹{Number(combo.compare_at_price).toFixed(0)}</span>}</div>
+                            </div>
+                          </div>
+                          <button type="button" className="order-btn mt-3 w-full" onClick={() => addItem({ id: combo.products.id, name: combo.products.name, price: Number(combo.products.price), image_url: combo.products.image_url }, 1)}>Add combo to cart</button>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
             {!loading && !error && weekly && weekly.length > 0 && activeCategory === "all" && !query.trim() && (
               <section className="category-block leaderboard-section" aria-labelledby="leaderboard-title">
                 <h2 id="leaderboard-title" className="category-title">Most Ordered This Week</h2>
