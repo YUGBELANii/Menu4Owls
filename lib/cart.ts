@@ -82,7 +82,7 @@ export function buildWhatsAppMessage(args: {
     `*TOTAL: ₹${Number(total).toFixed(2)}*`,
     "",
     "━━━━━━━━━━━━━━",
-    "📜Refud Policy: Accepted ✅",
+    "📜 Refund Policy: Accepted ✅",
     "",
     "Hey! 👋 I'd like to place this order.",
     "",

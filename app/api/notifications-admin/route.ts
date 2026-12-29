@@ -104,7 +104,19 @@ export async function POST(req: Request) {
         ]);
         const { data: templates } = await db.from("notification_templates").select("*").order("created_at");
         const { data: settings } = await db.from("notification_settings").select("*").eq("id", 1).maybeSingle();
-        return NextResponse.json({ subscriptions: subscriptions || 0, campaigns: campaigns || [], templates: templates || [], settings: settings || { opening_enabled: true, closing_enabled: true } });
+        return NextResponse.json({ subscriptions: subscriptions || 0, campaigns: campaigns || [], templates: templates || [], settings: settings || { opening_enabled: true, closing_enabled: true, customer_prompt_title: "Get order updates?", customer_prompt_message: "Allow notifications for order updates and relevant offers. You can continue checkout either way." } });
+      }
+      if (action === "customer-prompt") {
+        const title = String(body.title || "").trim();
+        const message = String(body.message || "").trim();
+        if (!title || title.length > 120 || !message || message.length > 500) return NextResponse.json({ error: "Heading (1–120 characters) and description (1–500 characters) are required." }, { status: 400 });
+        const { data: existing, error: readError } = await db.from("notification_settings").select("id").eq("id", 1).maybeSingle();
+        if (readError) throw readError;
+        const result = existing
+          ? await db.from("notification_settings").update({ customer_prompt_title: title, customer_prompt_message: message, updated_at: new Date().toISOString() }).eq("id", 1)
+          : await db.from("notification_settings").insert({ id: 1, customer_prompt_title: title, customer_prompt_message: message, updated_at: new Date().toISOString() });
+        if (result.error) throw result.error;
+        return NextResponse.json({ ok: true });
       }
       if (action === "template") {
         const t = body.template || {};

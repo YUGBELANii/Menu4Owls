@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AdminShell from "@/components/admin/AdminShell";
+import { useAdminAuth } from "@/components/admin/AdminAuthGate";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 
 function toLocal(iso: string | null | undefined) {
@@ -26,6 +27,7 @@ const DEFAULTS = {
 
 export default function AdminStoreStatusPage() {
   const supabase = getBrowserSupabase();
+  const { sessionEmail } = useAdminAuth();
   const [form, setForm] = useState<any>(DEFAULTS);
   const [status, setStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -90,6 +92,25 @@ export default function AdminStoreStatusPage() {
       setStatus(data);
       setMsg("Store settings saved.");
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  }
+
+  async function setManualStoreState(action: "close" | "open") {
+    setBusy(true); setMsg(null); setErr(null);
+    try {
+      const res = await fetch("/api/admin-content", {
+        method: "POST",
+        headers: await authHeader(),
+        body: JSON.stringify({ type: "store-control", action }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not update cafe status.");
+      setStatus(data.status);
+      setMsg(action === "close" ? "Cafe closed. Online ordering is disabled." : "Manual closure removed. The normal schedule now controls opening.");
+    } catch (e: any) {
+      setErr(e.message || "Could not update cafe status.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function quickReopen() {
@@ -158,7 +179,26 @@ export default function AdminStoreStatusPage() {
             <p className="mt-2 text-sm text-[var(--muted)]">{status?.message || "No status loaded."}</p>
             {status?.is_late && <p className="mt-2 text-xs text-amber-200">Late opening is active.</p>}
           </div>
-          <p className="mt-4 text-xs text-[var(--muted)]">Note: checkout uses this server-side status (authoritative). The storefront also checks it before opening WhatsApp.</p>
+          <p className="mt-4 text-xs text-[var(--muted)]">Checkout uses this server-side status as the authority. The storefront also checks it before opening WhatsApp.</p>
+          <div className="mt-5 border-t border-[var(--line)] pt-5">
+            <h3 className="text-base font-semibold text-[var(--text)]">Manual cafe control</h3>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              {status?.manual_closed ? "A manual closure is active. The normal schedule cannot reopen the cafe." : "No manual closure is active. The normal schedule or an existing override controls availability."}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {!status?.manual_closed ? (
+                <button type="button" className="btn-secondary" disabled={busy} onClick={() => void setManualStoreState("close")}>
+                  {busy ? "Updating…" : "Close cafe now"}
+                </button>
+              ) : sessionEmail.trim().toLowerCase() === "rajbelani449@gmail.com" ? (
+                <button type="button" className="btn-primary" disabled={busy} onClick={() => void setManualStoreState("open")}>
+                  {busy ? "Updating…" : "Reopen cafe"}
+                </button>
+              ) : (
+                <p className="text-sm text-amber-200">Only the designated owner can reopen the cafe.</p>
+              )}
+            </div>
+          </div>
         </section>
       </div>
     </AdminShell>

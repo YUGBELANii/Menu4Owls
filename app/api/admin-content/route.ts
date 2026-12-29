@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAnonServerSupabase, getServiceSupabase } from "@/lib/supabase/admin";
-import { isAdminRequest } from "@/lib/server/admin-auth";
+import { getAdminUser, isAdminRequest } from "@/lib/server/admin-auth";
 import { computeOrderTotal } from "@/lib/order-pricing";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,13 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const type = url.searchParams.get("type");
   try {
+    if (type === "contact-settings") {
+      if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const db = getServiceSupabase();
+      const { data, error } = await db.from("store_settings").select("whatsapp_number").eq("id", 1).single();
+      if (error) throw error;
+      return NextResponse.json({ whatsapp_number: data.whatsapp_number });
+    }
     if (type === "settings") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
       const db = getServiceSupabase();
@@ -46,9 +53,30 @@ export async function GET(req: Request) {
     if (type === "orders") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
       const db = getServiceSupabase();
-      const { data, error } = await db.from("orders").select("*").order("created_at", { ascending: false }).limit(200);
+      const offsetRaw = Number(url.searchParams.get("offset") || 0);
+      const limitRaw = Number(url.searchParams.get("limit") || 50);
+      const offset = Number.isSafeInteger(offsetRaw) ? Math.max(0, Math.min(offsetRaw, 1000000)) : 0;
+      const limit = Number.isSafeInteger(limitRaw) ? Math.max(1, Math.min(limitRaw, 100)) : 50;
+      const from = (url.searchParams.get("from") || "").trim();
+      const to = (url.searchParams.get("to") || "").trim();
+      const search = (url.searchParams.get("search") || "").trim().slice(0, 80).replace(/[,%()]/g, " ");
+      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+      const isValidDate = (value: string) => {
+        if (!datePattern.test(value)) return false;
+        const [year, month, day] = value.split("-").map(Number);
+        const parsed = new Date(Date.UTC(year, month - 1, day));
+        return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+      };
+      if ((from && !isValidDate(from)) || (to && !isValidDate(to)) || (from && to && from > to)) {
+        return NextResponse.json({ error: "Invalid order date filter." }, { status: 400 });
+      }
+      let query: any = db.from("orders").select("*").order("created_at", { ascending: false });
+      if (from) query = query.gte("created_at", new Date(`${from}T00:00:00+05:30`).toISOString());
+      if (to) query = query.lt("created_at", new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86400000).toISOString());
+      if (search) query = query.or(`order_token.ilike.%${search}%,customer_name.ilike.%${search}%,customer_phone.ilike.%${search}%`);
+      const { data, error } = await query.range(offset, offset + limit - 1);
       if (error) throw error;
-      return NextResponse.json({ orders: data || [] });
+      return NextResponse.json({ orders: data || [], hasMore: (data || []).length === limit, offset, limit });
     }
     if (type === "dashboard-metrics") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
@@ -138,10 +166,10 @@ export async function GET(req: Request) {
       const db = getAnonServerSupabase();
       const now = Date.now();
       const { data, error } = await db.from("banners")
-        .select("id,title,content,image_url,theme,display_order,created_at,starts_at,ends_at")
+        .select("id,title,content,image_url,destination_url,theme,display_order,created_at,starts_at,ends_at,is_featured")
         .eq("visible", true)
-        .order("display_order")
-        .order("created_at");
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false });
       if (error) throw error;
       const activeBanners = (data || []).filter((banner: any) => {
         const startsAt = banner.starts_at ? Date.parse(banner.starts_at) : null;
@@ -162,7 +190,8 @@ export async function GET(req: Request) {
 }
 
 async function handleMutate(req: Request) {
-  if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+  const adminUser = await getAdminUser(req);
+  if (!adminUser) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
   const body = await req.json().catch(() => ({} as any));
   let db: ReturnType<typeof getServiceSupabase>;
   try {
@@ -171,6 +200,49 @@ async function handleMutate(req: Request) {
     return serverError("mutate:init", error);
   }
   try {
+    if (body.type === "store-control") {
+      if (body.action !== "close" && body.action !== "open") {
+        return NextResponse.json({ error: "Invalid store action." }, { status: 400 });
+      }
+      if (body.action === "open" && adminUser.email !== "rajbelani449@gmail.com") {
+        return NextResponse.json({ error: "Only the designated store owner can reopen the cafe." }, { status: 403 });
+      }
+      const manualClosed = body.action === "close";
+      const { error } = await db.from("store_settings")
+        .update({ manual_closed: manualClosed, updated_at: new Date().toISOString() })
+        .eq("id", 1);
+      if (error) throw error;
+      const { data: status, error: statusError } = await db.rpc("get_store_status");
+      if (statusError) throw statusError;
+      return NextResponse.json({ manual_closed: manualClosed, status });
+    }
+    if (body.type === "contact-settings") {
+      const number = typeof body.whatsapp_number === "string" ? body.whatsapp_number.replace(/\D/g, "") : "";
+      if (!/^[0-9]{10,15}$/.test(number)) {
+        return NextResponse.json({ error: "Enter a valid contact number with country code (10–15 digits)." }, { status: 400 });
+      }
+      const { data, error } = await db.from("store_settings")
+        .update({ whatsapp_number: number }).eq("id", 1)
+        .select("whatsapp_number")
+        .single();
+      if (error) throw error;
+      return NextResponse.json({ whatsapp_number: data.whatsapp_number });
+    }
+    if (body.type === "category-rename") {
+      const oldName = typeof body.old_name === "string" ? body.old_name.trim() : "";
+      const newName = typeof body.new_name === "string" ? body.new_name.trim() : "";
+      if (!oldName || oldName.length > 60 || !newName || newName.length > 60) {
+        return NextResponse.json({ error: "Category names must contain 1–60 characters." }, { status: 400 });
+      }
+      if (oldName.toLocaleLowerCase() === newName.toLocaleLowerCase()) {
+        return NextResponse.json({ error: "Choose a different category name." }, { status: 400 });
+      }
+      const { data, error } = await db.from("products").update({ category: newName }).eq("category", oldName).select("id");
+      if (error) throw error;
+      if (!data?.length) return NextResponse.json({ error: "No products were found in that category." }, { status: 404 });
+      return NextResponse.json({ renamed: data.length, old_name: oldName, new_name: newName });
+    }
+
     if (body.type === "order-fulfillment") {
       if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid order ID is required." }, { status: 400 });
       if (!["delivery", "takeout"].includes(body.fulfillment_type)) return NextResponse.json({ error: "Fulfillment must be delivery or takeout." }, { status: 400 });
@@ -271,6 +343,17 @@ async function handleMutate(req: Request) {
       }
       return NextResponse.json({ error: "Method not supported." }, { status: 405 });
     }
+    if (body.type === "banner-featured") {
+      if (typeof body.id !== "string" || !UUID_PATTERN.test(body.id)) return NextResponse.json({ error: "A valid banner UUID is required." }, { status: 400 });
+      const { data: target, error: targetError } = await db.from("banners").select("id,visible").eq("id", body.id).maybeSingle();
+      if (targetError) throw targetError;
+      if (!target || !target.visible) return NextResponse.json({ error: "Only a visible banner can be selected as the first slide." }, { status: 400 });
+      const { error: clearError } = await db.from("banners").update({ is_featured: false }).neq("id", body.id);
+      if (clearError) throw clearError;
+      const { data, error } = await db.from("banners").update({ is_featured: true }).eq("id", body.id).select().single();
+      if (error) throw error;
+      return NextResponse.json({ banner: data });
+    }
     if (body.type !== "banner") return NextResponse.json({ error: "Invalid content type." }, { status: 400 });
     // banner create/update/delete
     if (req.method === "DELETE") {
@@ -290,13 +373,20 @@ async function handleMutate(req: Request) {
       try { image = new URL(body.image_url); } catch { return NextResponse.json({ error: "Image URL must be a valid HTTPS URL." }, { status: 400 }); }
       if (image.protocol !== "https:" || image.username || image.password || image.hostname === "localhost" || image.hostname.endsWith(".local")) return NextResponse.json({ error: "Image URL must be a public HTTPS URL." }, { status: 400 });
     }
+    let destinationUrl: string | null = null;
+    if (body.destination_url) {
+      let destination: URL;
+      try { destination = new URL(body.destination_url); } catch { return NextResponse.json({ error: "Destination URL must be a valid HTTPS URL." }, { status: 400 }); }
+      if (destination.protocol !== "https:" || destination.username || destination.password) return NextResponse.json({ error: "Destination URL must be a valid public HTTPS URL." }, { status: 400 });
+      destinationUrl = destination.toString();
+    }
     const theme = ["gold", "blood", "dark", "vyapione"].includes(body.theme) ? body.theme : "gold";
     const startsAt = body.starts_at ? new Date(body.starts_at) : null;
     const endsAt = body.ends_at ? new Date(body.ends_at) : null;
     if ((body.starts_at && !Number.isFinite(startsAt?.getTime())) || (body.ends_at && !Number.isFinite(endsAt?.getTime())) || (startsAt && endsAt && endsAt <= startsAt)) {
       return NextResponse.json({ error: "Banner schedule dates are invalid. End must be after start." }, { status: 400 });
     }
-    const patch: any = { title, content, image_url: body.image_url || null, theme, starts_at: startsAt?.toISOString() || null, ends_at: endsAt?.toISOString() || null, display_order: Math.max(-10000, Math.min(10000, Number(body.display_order) || 0)), visible: body.visible !== false, updated_at: new Date().toISOString() };
+    const patch: any = { title, content, image_url: body.image_url || null, destination_url: destinationUrl, theme, starts_at: startsAt?.toISOString() || null, ends_at: endsAt?.toISOString() || null, display_order: Math.max(-10000, Math.min(10000, Number(body.display_order) || 0)), visible: body.visible !== false, updated_at: new Date().toISOString() };
     const query = req.method === "POST" ? db.from("banners").insert(patch) : db.from("banners").update(patch).eq("id", body.id);
     const { data, error } = await query.select().single();
     if (error) throw error;

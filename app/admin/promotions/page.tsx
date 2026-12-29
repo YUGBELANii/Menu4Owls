@@ -26,7 +26,7 @@ export default function AdminPromotionsPage() {
   const [err, setErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<Banner | null>(null);
   const [title, setTitle] = useState(""); const [content, setContent] = useState("");
-  const [imageUrl, setImageUrl] = useState(""); const [theme, setTheme] = useState<"gold"|"blood"|"dark"|"vyapione">("gold");
+  const [imageUrl, setImageUrl] = useState(""); const [destinationUrl, setDestinationUrl] = useState(""); const [theme, setTheme] = useState<"gold"|"blood"|"dark"|"vyapione">("gold");
   const [visible, setVisible] = useState(true); const [displayOrder, setDisplayOrder] = useState(0);
   const [startsAt, setStartsAt] = useState(""); const [endsAt, setEndsAt] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,13 +47,13 @@ export default function AdminPromotionsPage() {
   }
   useEffect(() => { load(); }, []); // eslint-disable-line
 
-  function reset() { setEditing(null); setTitle(""); setContent(""); setImageUrl(""); setTheme("gold"); setVisible(true); setDisplayOrder(0); setStartsAt(""); setEndsAt(""); }
-  function edit(b: Banner) { setEditing(b); setTitle(b.title); setContent(b.content || ""); setImageUrl(b.image_url || ""); setTheme((b.theme as any) || "gold"); setVisible(b.visible !== false); setDisplayOrder(Number(b.display_order || 0)); setStartsAt(toLocalInput(b.starts_at)); setEndsAt(toLocalInput(b.ends_at)); window.scrollTo({top:0,behavior:"smooth"}); }
+  function reset() { setEditing(null); setTitle(""); setContent(""); setImageUrl(""); setDestinationUrl(""); setTheme("gold"); setVisible(true); setDisplayOrder(0); setStartsAt(""); setEndsAt(""); }
+  function edit(b: Banner) { setEditing(b); setTitle(b.title); setContent(b.content || ""); setImageUrl(b.image_url || ""); setDestinationUrl(b.destination_url || ""); setTheme((b.theme as any) || "gold"); setVisible(b.visible !== false); setDisplayOrder(Number(b.display_order || 0)); setStartsAt(toLocalInput(b.starts_at)); setEndsAt(toLocalInput(b.ends_at)); window.scrollTo({top:0,behavior:"smooth"}); }
 
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null); setErr(null);
     try {
-      const body: any = { type: "banner", title, content, image_url: imageUrl || null, theme, visible, display_order: Number(displayOrder) || 0, starts_at: fromLocalInput(startsAt), ends_at: fromLocalInput(endsAt) };
+      const body: any = { type: "banner", title, content, image_url: imageUrl || null, destination_url: destinationUrl || null, theme, visible, display_order: Number(displayOrder) || 0, starts_at: fromLocalInput(startsAt), ends_at: fromLocalInput(endsAt) };
       if (editing) body.id = editing.id;
       const res = await fetch("/api/admin-content", { method: editing ? "PATCH" : "POST", headers: await authHeader(), body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
@@ -61,6 +61,14 @@ export default function AdminPromotionsPage() {
       setMsg(editing ? "Banner updated." : "Banner created.");
       reset(); await load();
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+  }
+
+  async function makeFirstSlide(b: Banner) {
+    setMsg(null); setErr(null);
+    const res = await fetch("/api/admin-content", { method: "PATCH", headers: await authHeader(), body: JSON.stringify({ type: "banner-featured", id: b.id }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) setErr(data?.error || "Could not change the first slide.");
+    else { setMsg(`"${b.title}" will appear first in the slider.`); await load(); }
   }
 
   async function remove(b: Banner) {
@@ -83,6 +91,7 @@ export default function AdminPromotionsPage() {
             <div><label className="label">Title</label><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={120} /></div>
             <div><label className="label">Content</label><textarea className="input min-h-28" value={content} onChange={e=>setContent(e.target.value)} maxLength={1000} /></div>
             <div><label className="label">Image URL (optional, https)</label><input className="input" value={imageUrl} onChange={e=>setImageUrl(e.target.value)} placeholder="https://..." /></div>
+            <div><label className="label">Click-through URL (optional, https)</label><input className="input" value={destinationUrl} onChange={e=>setDestinationUrl(e.target.value)} placeholder="https://maps.google.com/..." /></div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="label">Theme</label>
                 <select className="input" value={theme} onChange={e=>setTheme(e.target.value as any)}>
@@ -120,14 +129,16 @@ export default function AdminPromotionsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{b.title}</span>
                         <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span>
+                        {b.is_featured && <span className="badge bg-amber-900/40 text-amber-200">First slide</span>}
                         <span className={`badge ${b.visible ? "bg-emerald-900/40 text-emerald-200" : "bg-red-900/40 text-red-200"}`}>{b.visible ? "Visible" : "Hidden"}</span>
                       </div>
-                      {b.content && <p className="mt-2 whitespace-pre-line text-sm text-[var(--muted)]">{b.content}</p>}
+                      {b.content && <p className="mt-2 whitespace-pre-line text-sm text-[var(--muted)]">{b.content.replace(/\\n/g, "\n")}</p>}
                       <p className="mt-2 text-xs text-[var(--muted)]">Order: {b.display_order} {b.starts_at ? `· Starts: ${new Date(b.starts_at).toLocaleString()}` : ""} {b.ends_at ? `· Ends: ${new Date(b.ends_at).toLocaleString()}` : ""}</p>
                     </div>
-                    <div className="flex gap-2">
-                      <button className="btn-secondary" onClick={() => edit(b)}>Edit</button>
-                      <button className="btn-danger" onClick={() => remove(b)}>Delete</button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button className="btn-secondary w-auto shrink-0 !px-3 !py-2 text-sm leading-tight" onClick={() => makeFirstSlide(b)} disabled={!b.visible || !!b.is_featured}>{b.is_featured ? "First slide selected" : "Make First Slide"}</button>
+                      <button className="btn-secondary w-auto shrink-0 !px-4 !py-2 text-sm" onClick={() => edit(b)}>Edit</button>
+                      <button className="btn-danger w-auto shrink-0 !px-4 !py-2 text-sm" onClick={() => remove(b)}>Delete</button>
                     </div>
                   </div>
                 </div>

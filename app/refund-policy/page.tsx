@@ -1,9 +1,14 @@
-import Link from "next/link";
-import { WHATSAPP_NUMBER } from "@/lib/config";
+"use client";
 
-export const metadata = { title: "Refund & Order Policy | Owl'z Corner" };
+import Link from "next/link";
+import { formatStoreWhatsAppNumber, useStoreContact } from "@/lib/use-store-contact";
+
 
 export default function RefundPolicyPage() {
+  const { whatsappNumber } = useStoreContact();
+  const contactDescription = whatsappNumber
+    ? `For order issues, cancellations, or refund requests, contact Owlz Corner through our official WhatsApp ordering number: ${formatStoreWhatsAppNumber(whatsappNumber)}.`
+    : "Our WhatsApp contact number is temporarily unavailable. Please try again shortly.";
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <header className="border-b border-[var(--line)]">
@@ -32,7 +37,7 @@ export default function RefundPolicyPage() {
             ["03", "Incorrect, Missing, or Damaged Items", "If your order arrives with an incorrect or missing item, or an item is damaged, contact us promptly through WhatsApp with your order token and details so we can review the issue."],
             ["04", "Refunds", "Refunds are considered case by case, including where an order was paid for but could not be fulfilled. Any approved refund will be discussed with the customer directly."],
             ["05", "Delivery Fee", "The website currently lists a ₹20 delivery fee for delivery orders. If an order cannot be fulfilled, the treatment of any delivery fee will be discussed with the customer."],
-            ["06", "Contact", `For order issues, cancellations, or refund requests, contact Owlz Corner through our official WhatsApp ordering number: +91 80876 93869.`],
+            ["06", "Contact", contactDescription],
           ].map(([n, title, body]) => (
             <section key={n} className="panel p-6">
               <div className="flex items-start gap-4">
@@ -49,7 +54,7 @@ export default function RefundPolicyPage() {
         <div className="mt-10 panel p-6">
           <h2 className="text-xl font-semibold">Need a hand?</h2>
           <p className="mt-2 text-sm text-[var(--muted)]">Keep your order token and a short explanation ready so we can understand the issue and help you faster.</p>
-          <a className="btn-primary mt-4" href={`https://wa.me/${WHATSAPP_NUMBER}`}>Contact us on WhatsApp</a>
+          {whatsappNumber ? <a className="btn-primary mt-4 inline-flex" href={`https://wa.me/${whatsappNumber}`}>Contact us on WhatsApp</a> : <p className="mt-4 text-sm text-[var(--muted)]">WhatsApp contact is temporarily unavailable.</p>}
           <p className="mt-4 text-xs text-[var(--muted)]">By accepting this policy at checkout, you confirm that you have read and understood it.</p>
         </div>
 

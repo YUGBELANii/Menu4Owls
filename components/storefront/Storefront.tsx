@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import SiteHeader from "./SiteHeader";
+// Next.js handles side-effect CSS imports for app-bundled styles.
 import "./storefront.css";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import type { Banner, Category, Product, StoreStatus } from "@/lib/types";
 import { cartCount } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
+import { getTodaysDropProducts, TODAYS_DROP_WINDOW_MS } from "@/lib/product-drop";
 
 const fallbackStatus: StoreStatus = { is_open: false, is_late: false, message: "Checking store status…" };
 
@@ -28,6 +31,8 @@ export default function Storefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [activeBanner, setActiveBanner] = useState(0);
+  const touchStartX = useRef<number | null>(null);
   const [status, setStatus] = useState<StoreStatus>(fallbackStatus);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,12 +42,22 @@ export default function Storefront() {
   const [weekly, setWeekly] = useState<any[] | null>(null);
   const [comboData, setComboData] = useState<{ collections: any[]; combos: any[] }>({ collections: [], combos: [] });
   const [visitorCollectionId, setVisitorCollectionId] = useState<string | null>(null);
+  const [dropNow, setDropNow] = useState(() => Date.now());
 
   async function loadStatus() {
     try {
       const res = await fetch("/api/admin-content", { cache: "no-store" });
       const data = await res.json();
-      if (res.ok && typeof data?.is_open === "boolean") setStatus({ is_open: data.is_open, is_late: !!data.is_late, message: data.message || "" });
+      if (res.ok && typeof data?.is_open === "boolean") {
+        const nextStatus = { is_open: data.is_open, is_late: !!data.is_late, message: data.message || "" };
+        setStatus(current => (
+          current.is_open === nextStatus.is_open &&
+          current.is_late === nextStatus.is_late &&
+          current.message === nextStatus.message
+            ? current
+            : nextStatus
+        ));
+      }
     } catch { /* keep previous */ }
   }
   async function loadBanners() {
@@ -61,7 +76,11 @@ export default function Storefront() {
       try {
         // Categories are derived from product.category (legacy behavior).
         // Avoid querying a dedicated categories table that may not exist in this Supabase project.
-        const pRes = await supabase.from("products").select("id,name,price,category,image_url,description,available").neq("category", "Combo").order("name");
+        const pRes = await supabase
+          .from("products")
+          .select("id,name,price,category,image_url,description,available,created_at")
+          .neq("category", "Combo")
+          .order("name");
         if (pRes.error) throw pRes.error;
         if (!mounted) return;
         const prods = (pRes.data || []) as Product[];
@@ -88,6 +107,29 @@ export default function Storefront() {
     const t = setInterval(loadStatus, 60000);
     return () => { mounted = false; clearInterval(t); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { setActiveBanner(0); }, [banners]);
+  useEffect(() => {
+    if (banners.length < 2) return;
+    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % banners.length), 6000);
+    return () => window.clearInterval(timer);
+  }, [banners.length]);
+
+  useEffect(() => {
+    const nextExpiry = products.reduce<number | null>((nearest, product) => {
+      if (!product.created_at) return nearest;
+      const createdAt = Date.parse(product.created_at);
+      if (!Number.isFinite(createdAt)) return nearest;
+      const expiresAt = createdAt + TODAYS_DROP_WINDOW_MS;
+      if (expiresAt <= dropNow) return nearest;
+      return nearest === null || expiresAt < nearest ? expiresAt : nearest;
+    }, null);
+    if (nextExpiry === null) return;
+    const timer = window.setTimeout(() => setDropNow(Date.now()), Math.max(0, nextExpiry - Date.now()) + 50);
+    return () => window.clearTimeout(timer);
+  }, [products, dropNow]);
+
+  const todaysDrop = useMemo(() => getTodaysDropProducts(products, dropNow), [products, dropNow]);
 
   // Assign one collection per browser for 30 minutes. The assignment is local to
   // this browser and rotates to a different collection when possible.
@@ -168,11 +210,11 @@ export default function Storefront() {
     return ordered;
   }, [filtered, categoryNames]);
 
-  function addToCart(p: Product) {
+  const addToCart = useCallback((p: Product) => {
     if (p.available === false) return;
     // IMPORTANT: add only. Do NOT open cart, do NOT navigate.
     addItem({ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }, 1);
-  }
+  }, [addItem]);
 
   function scrollToCategory(name: string) {
     setActiveCategory(name);
@@ -184,35 +226,52 @@ export default function Storefront() {
 
   return (
     <div className="storefront-legacy">
-      <nav className="site-nav" aria-label="Primary">
-        <div className="container nav-inner">
-          <Link href="/" className="brand" aria-label="Owlz Corner home">
-            <img src="/OwlzLogo.png" alt="" className="brand-mark" />
-            <span className="brand-name">Owlz Corner</span>
-          </Link>
-          <ul className="nav-links">
-            <li><Link href="/cart">Cart{count > 0 ? ` (${count})` : ""}</Link></li>
-            <li><Link href="/contact">Contact</Link></li>
-          </ul>
-        </div>
-      </nav>
+      <SiteHeader cartCount={count} />
 
       <header className="hero">
         {banners.length > 0 && (
-          <div className="container announcement-wrap" aria-label="Store announcement">
-            <div style={{ display: "grid", gap: 12 }}>
-              {banners.map((b) => (
-                <section key={b.id} className={`announcement ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : ""}`}>
-                  <p className="ann-kicker">Announcement</p>
-                  <h2>{b.title}</h2>
-                  {b.content && <p>{b.content}</p>}
-                </section>
-              ))}
+          <div className="container announcement-wrap" aria-label="Store announcements">
+            <div className="banner-slider">
+              <div
+                className="banner-slider-viewport"
+                onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }}
+                onTouchEnd={(event) => {
+                  if (touchStartX.current === null) return;
+                  const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+                  if (Math.abs(delta) > 45) setActiveBanner(current => (current + (delta < 0 ? 1 : -1) + banners.length) % banners.length);
+                  touchStartX.current = null;
+                }}
+              >
+                <div className="banner-slider-track" style={{ transform: `translateX(-${activeBanner * 100}%)` }}>
+                  {banners.map((b, index) => (
+                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : ""}`} aria-hidden={index !== activeBanner}>
+                      {b.image_url && (
+                        <img className="banner-slide-image" src={safeImageUrl(b.image_url)} alt={b.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                      )}
+                      <div className="banner-slide-copy">
+                        <p className="ann-kicker">Announcement <span>{String(index + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span></p>
+                        <h2>{b.title}</h2>
+                        {b.content && <p>{b.content}</p>}
+                        {b.destination_url && <a className="banner-slide-link" href={b.destination_url} target="_blank" rel="noopener noreferrer">Visit store / Get directions ↗</a>}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              </div>
+              {banners.length > 1 && (
+                <div className="banner-slider-controls">
+                  <button type="button" aria-label="Previous banner" onClick={() => setActiveBanner(current => (current - 1 + banners.length) % banners.length)}>←</button>
+                  <div className="banner-slider-dots">
+                    {banners.map((banner, index) => <button key={banner.id} type="button" aria-label={`Show banner ${index + 1}: ${banner.title}`} aria-current={index === activeBanner ? "true" : undefined} className={index === activeBanner ? "active" : ""} onClick={() => setActiveBanner(index)} />)}
+                  </div>
+                  <button type="button" aria-label="Next banner" onClick={() => setActiveBanner(current => (current + 1) % banners.length)}>→</button>
+                </div>
+              )}
             </div>
           </div>
         )}
 
-        <div className="container" style={{ paddingTop: banners.length > 0 ? 20 : 0 }}>
+        <div className="container" style={{ paddingTop: banners.length > 0 ? 12 : 0 }}>
           <p className="eyebrow">Today&apos;s Menu</p>
           <h1>What we&apos;re serving</h1>
           <p>Everything below is made fresh, updated straight from our kitchen list — nothing here is stale.</p>
@@ -258,6 +317,13 @@ export default function Storefront() {
             {error && <p className="empty-state">{error}</p>}
             {!loading && !error && groups.length === 0 && <p className="empty-state">No items found 😔</p>}
 
+            {!loading && !error && activeCategory === "all" && !query.trim() && todaysDrop.length > 0 && (
+              <section className="category-block todays-drop-section" aria-labelledby="todays-drop-title">
+                <h2 id="todays-drop-title" className="category-title">Today&apos;s Drop</h2>
+                <p className="todays-drop-note">Fresh additions · Featured for 48 hours</p>
+                {todaysDrop.map(product => <ProductRow key={`drop-${product.id}`} product={product} onAdd={addToCart} />)}
+              </section>
+            )}
 
             {!loading && !error && activeCategory === "all" && !query.trim() && visitorCollectionId && (
               <section className="category-block" aria-label="Combo offers">
@@ -338,7 +404,7 @@ export default function Storefront() {
   );
 }
 
-function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
+const ProductRow = memo(function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
   const imageUrl = PRODUCT_IMAGES_ENABLED && typeof product.image_url === "string" && product.image_url.trim() ? safeImageUrl(product.image_url) : "";
   const canOrder = product.available !== false;
   const price = Number(product.price);
@@ -372,4 +438,4 @@ function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) 
       </div>
     </div>
   );
-}
+});

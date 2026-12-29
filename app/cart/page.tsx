@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import SiteHeader from "@/components/storefront/SiteHeader";
 import type { Product, StoreStatus } from "@/lib/types";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
-import { WHATSAPP_NUMBER } from "@/lib/config";
+import { useStoreContact } from "@/lib/use-store-contact";
 import { buildWhatsAppMessage, cartCount, cartSubtotal, cartTotal, deliveryFeeFor, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
@@ -18,6 +19,7 @@ export default function CartPage() {
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const { refresh: refreshWhatsAppNumber } = useStoreContact();
 
   useEffect(() => {
     let active = true;
@@ -81,16 +83,28 @@ export default function CartPage() {
       if (stRes.ok && typeof st?.is_open === "boolean") setStatus({ is_open: st.is_open, is_late: !!st.is_late, message: st.message || "" });
       const isOpen = stRes.ok && typeof st?.is_open === "boolean" ? st.is_open : status.is_open;
       if (!isOpen) throw new Error((st?.message) || status.message || "Owlz Corner is currently closed.");
+      // Resolve the current business number before creating the order.
+      const whatsappNumber = await refreshWhatsAppNumber();
       const { requestId, orderItems } = getOrCreateRequestId(cart);
+      try { (window as any).va?.("event", { name: "Checkout Started" }); } catch {}
       const res = await fetch("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: requestId, items: orderItems, fulfillment_type: fulfillment, policy_accepted: true }) });
       const result = await res.json().catch(() => null);
-      if (!res.ok || !result?.token || !result?.order_id) throw new Error(result?.error || "Couldn't create your order. Please try again.");
+      if (!res.ok || !result?.token || !result?.order_id) {
+        const message = result?.error || "Couldn't create your order. Please try again.";
+        if (result?.token && result?.order_id) throw new Error(`${message} (Order token: ${result.token})`);
+        throw new Error(message);
+      }
+      try { (window as any).va?.("event", { name: "Order Token Created" }); } catch {}
       const trustedTotal = Number.isFinite(Number(result.total)) ? Number(result.total) : total;
       const trustedFee = Number.isFinite(Number(result.delivery_fee)) ? Number(result.delivery_fee) : fee;
       const msg = buildWhatsAppMessage({ token: result.token, cart, fulfillment, total: trustedTotal, deliveryFee: trustedFee });
       try { const sorted = cart.map(({ id, qty }) => ({ id, qty })).sort((a,b)=>a.id.localeCompare(b.id)); sessionStorage.removeItem("owlzz_checkout_request_" + JSON.stringify(sorted)); } catch {}
-      window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-    } catch (e: any) { setNotice(e?.message || "Checkout failed. Please try again."); }
+      try { (window as any).va?.("event", { name: "WhatsApp Order Opened" }); } catch {}
+      window.location.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+    } catch (e: any) {
+      try { (window as any).va?.("event", { name: "Checkout Failed" }); } catch {}
+      setNotice(e?.message || "Checkout failed. Please try again.");
+    }
     finally { setBusy(false); }
   }
 
@@ -98,15 +112,7 @@ export default function CartPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] pb-32">
-      <header className="border-b border-[var(--line)] bg-[rgba(28,26,23,0.95)]">
-        <div className="container-shell flex items-center justify-between gap-4 py-3">
-          <Link href="/" className="flex items-center gap-3">
-            <img src="/OwlzLogo.png" alt="Owl'z Corner logo" className="h-9 w-9 rounded-full border border-[var(--line)] object-cover" />
-            <span className="font-display text-lg text-[var(--gold)]">Owl&apos;z Corner</span>
-          </Link>
-          <Link href="/" className="text-sm font-medium text-[var(--muted)] hover:text-[var(--gold)]">← Menu</Link>
-        </div>
-      </header>
+      <SiteHeader variant="checkout" />
 
       <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
         <div className="mb-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">

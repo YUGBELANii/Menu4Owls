@@ -12,6 +12,7 @@ const nav = [
   { href: "/admin/combos", label: "Combos" },
   { href: "/admin/promotions", label: "Promotions" },
   { href: "/admin/store-status", label: "Store Status" },
+  { href: "/admin/business-contact", label: "Business Contact" },
   { href: "/admin/notifications", label: "Notifications" },
   { href: "/admin/finance", label: "Finance" },
 ];
@@ -26,13 +27,17 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
     const active = container?.querySelector<HTMLElement>('[data-active="true"]');
     if (!container || !active) return;
 
-    // Keep horizontal movement inside the navigation strip. scrollIntoView()
-    // may also scroll the document horizontally on narrow mobile screens.
+    // Scroll only the tab strip. scrollIntoView() can also move the page
+    // horizontally on mobile, clipping the brand header and page content.
     const containerRect = container.getBoundingClientRect();
     const activeRect = active.getBoundingClientRect();
-    const targetLeft = container.scrollLeft + activeRect.left - containerRect.left
-      - (container.clientWidth - activeRect.width) / 2;
-    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "auto" });
+    const nextLeft =
+      container.scrollLeft +
+      activeRect.left -
+      containerRect.left -
+      (container.clientWidth - activeRect.width) / 2;
+
+    container.scrollTo({ left: Math.max(0, nextLeft), behavior: "auto" });
   }, [pathname]);
 
   return (
@@ -48,7 +53,7 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link href="/" className="btn-secondary whitespace-nowrap px-2.5 py-2 text-[11px] sm:px-3 sm:text-sm">View site</Link>
-            <button onClick={() => void logout()} className="btn-secondary px-3 py-2 text-xs sm:text-sm">Log out</button>
+            <button onClick={() => void logout()} className="btn-secondary whitespace-nowrap px-2.5 py-2 text-[11px] sm:px-3 sm:text-sm">Log out</button>
           </div>
         </div>
         <div className="container-shell">
