@@ -72,3 +72,16 @@ Do not merge until:
 3. The feature branch is reconciled with current `main` without losing intended changes.
 4. Typecheck, lint, relevant automated tests, staging checkout, and mobile smoke checks pass on the reconciled head.
 5. The final PR diff is reviewed again for unrelated or risky changes.
+
+
+## Follow-up fixes — 29 December 2026
+
+The two database blockers above have now been addressed on `migration/nextjs-app-router` in migration `20261229000300_harden_combo_order_validation.sql`.
+
+- Cart lines are validated before token generation and numeric casts: each line must be an object, product ID must be a UUID, and quantity must be a whole number from 1 through 99.
+- Combo order validation now requires the combo and its parent collection to both be active.
+- Combo component availability now requires `available = true`; null availability is not treated as available.
+- Applied the migration to the **staging** Supabase project only.
+- Ran a rollback-only database regression block against staging. It verified rejection of quantities `0`, `-1`, `1.5`, `100`, nonnumeric and missing quantity, and verified that a combo in an inactive collection is rejected. The test transaction was rolled back, so it did not create orders or leave the collection inactive.
+
+The original branch divergence finding remains a separate merge blocker. These fixes do not authorize merging until the branch is reconciled with current `main` and the full PR is re-inspected.
