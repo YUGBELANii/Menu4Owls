@@ -36,6 +36,7 @@ export default function Storefront() {
   const { cart, addItem } = useCart();
   const [weekly, setWeekly] = useState<any[] | null>(null);
   const [comboData, setComboData] = useState<{ collections: any[]; combos: any[] }>({ collections: [], combos: [] });
+  const [visitorCollectionId, setVisitorCollectionId] = useState<string | null>(null);
 
   async function loadStatus() {
     try {
@@ -87,6 +88,53 @@ export default function Storefront() {
     const t = setInterval(loadStatus, 60000);
     return () => { mounted = false; clearInterval(t); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Assign one collection per browser for 30 minutes. The assignment is local to
+  // this browser and rotates to a different collection when possible.
+  useEffect(() => {
+    const eligible = comboData.collections.filter((collection) =>
+      comboData.combos.some((combo) => combo.collection_id === collection.id)
+    );
+    if (!eligible.length) { setVisitorCollectionId(null); return; }
+    const storageKey = "owlz-combo-rotation-v1";
+    const now = Date.now();
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      const stillValid = saved && saved.expiresAt > now && eligible.some((item) => item.id === saved.collectionId);
+      if (stillValid) {
+        setVisitorCollectionId(saved.collectionId);
+        return;
+      }
+      const choices = eligible.length > 1
+        ? eligible.filter((item) => item.id !== saved?.collectionId)
+        : eligible;
+      const selected = choices[Math.floor(Math.random() * choices.length)];
+      const assignment = { collectionId: selected.id, expiresAt: now + 30 * 60 * 1000 };
+      localStorage.setItem(storageKey, JSON.stringify(assignment));
+      setVisitorCollectionId(selected.id);
+    } catch {
+      setVisitorCollectionId(eligible[Math.floor(Math.random() * eligible.length)].id);
+    }
+  }, [comboData]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const eligible = comboData.collections.filter((collection) =>
+        comboData.combos.some((combo) => combo.collection_id === collection.id)
+      );
+      if (eligible.length < 2) return;
+      try {
+        const storageKey = "owlz-combo-rotation-v1";
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (saved?.expiresAt && saved.expiresAt > Date.now()) return;
+        const choices = eligible.filter((item) => item.id !== visitorCollectionId);
+        const selected = choices[Math.floor(Math.random() * choices.length)] || eligible[0];
+        localStorage.setItem(storageKey, JSON.stringify({ collectionId: selected.id, expiresAt: Date.now() + 30 * 60 * 1000 }));
+        setVisitorCollectionId(selected.id);
+      } catch { /* local storage may be unavailable */ }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [comboData, visitorCollectionId]);
 
   const categoryNames = useMemo(() => {
     const fromCats = categories.map(c => c.name).filter(Boolean);
@@ -211,29 +259,21 @@ export default function Storefront() {
             {!loading && !error && groups.length === 0 && <p className="empty-state">No items found 😔</p>}
 
 
-            {!loading && !error && activeCategory === "all" && !query.trim() && comboData.collections.some((collection) => comboData.combos.some((combo) => combo.collection_id === collection.id)) && (
+            {!loading && !error && activeCategory === "all" && !query.trim() && visitorCollectionId && (
               <section className="category-block" aria-label="Combo offers">
                 <h2 className="category-title">Combo Offers</h2>
-                {comboData.collections.filter((collection) => comboData.combos.some((combo) => combo.collection_id === collection.id)).map((collection) => (
-                  <div key={collection.id} className="mb-6">
-                    <h3 className="mb-3 text-lg font-semibold text-[var(--gold)]">{collection.name}</h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {comboData.combos.filter((combo) => combo.collection_id === collection.id).map((combo) => (
-                        <article key={combo.id} className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-3">
-                          <div className="flex items-start gap-3">
-                            {PRODUCT_IMAGES_ENABLED && combo.products?.image_url ? <img src={combo.products.image_url} alt={combo.products.name} className="h-20 w-20 shrink-0 rounded-lg object-cover" /> : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-elev)] text-2xl" aria-hidden="true">🍱</div>}
-                            <div className="min-w-0 flex-1">
-                              <h4 className="font-semibold text-[var(--text)]">{combo.products?.name}</h4>
-                              <p className="mt-1 text-xs text-[var(--muted)]">{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
-                              <div className="mt-2 flex items-center gap-2"><strong className="text-[var(--gold)]">₹{Number(combo.products?.price || 0).toFixed(0)}</strong>{combo.compare_at_price && <span className="text-xs text-[var(--muted)] line-through">₹{Number(combo.compare_at_price).toFixed(0)}</span>}</div>
-                            </div>
-                          </div>
-                          <button type="button" className="order-btn mt-3 w-full" onClick={() => addItem({ id: combo.products.id, name: combo.products.name, price: Number(combo.products.price), image_url: combo.products.image_url }, 1)}>Add combo to cart</button>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {comboData.combos.filter((combo) => combo.collection_id === visitorCollectionId).map((combo) => (
+                    <article key={combo.id} className="overflow-hidden rounded-xl border p-3" style={{ borderColor: "var(--border)", background: "var(--gradient-surface)", color: "var(--text)" }}>
+                      <div className="min-w-0">
+                        <h4 className="font-semibold" style={{ color: "var(--text)" }}>{combo.products?.name}</h4>
+                        <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
+                        <div className="mt-2 flex items-center gap-2"><strong style={{ color: "var(--accent)" }}>₹{Number(combo.products?.price || 0).toFixed(0)}</strong>{combo.compare_at_price && <span className="text-xs line-through" style={{ color: "var(--muted)" }}>₹{Number(combo.compare_at_price).toFixed(0)}</span>}</div>
+                      </div>
+                      <button type="button" className="order-btn mt-3 w-full" onClick={() => addItem({ id: combo.products.id, name: combo.products.name, price: Number(combo.products.price) }, 1)}>Add combo to cart</button>
+                    </article>
+                  ))}
+                </div>
               </section>
             )}
             {!loading && !error && weekly && weekly.length > 0 && activeCategory === "all" && !query.trim() && (
