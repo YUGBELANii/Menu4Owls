@@ -230,3 +230,67 @@
 .admin-page main,
 .admin-page section,
 .admin-page form { min-width: 0; max-width: 100%; }
+
+
+/* Final storefront-only combo layout override.
+   Keep the offer name on its own row; price and CTA share the next row. */
+.storefront-legacy .category-block .combo-item-row {
+  display: block;
+  width: 100%;
+  padding: 16px 4px;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "purchase" "description";
+  width: 100%;
+  gap: 9px;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-title {
+  grid-area: title;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-purchase {
+  grid-area: purchase;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-pricing {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-purchase .order-btn {
+  justify-self: end;
+  margin: 0;
+  max-width: 100%;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer .item-desc {
+  grid-area: description;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+@media (max-width: 360px) {
+  .storefront-legacy .category-block .combo-item-row .combo-offer-purchase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .storefront-legacy .category-block .combo-item-row .combo-offer-purchase .order-btn {
+    justify-self: start;
+  }
+}
