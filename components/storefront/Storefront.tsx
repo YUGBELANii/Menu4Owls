@@ -60,7 +60,7 @@ export default function Storefront() {
       try {
         // Categories are derived from product.category (legacy behavior).
         // Avoid querying a dedicated categories table that may not exist in this Supabase project.
-        const pRes = await supabase.from("products").select("id,name,price,category,image_url,description,available").order("name");
+        const pRes = await supabase.from("products").select("id,name,price,category,image_url,description,available").neq("category", "Combo").order("name");
         if (pRes.error) throw pRes.error;
         if (!mounted) return;
         const prods = (pRes.data || []) as Product[];
