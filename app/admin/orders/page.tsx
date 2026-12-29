@@ -111,8 +111,8 @@ export default function AdminOrdersPage() {
       {msg && <div className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{msg}</div>}
       {err && <div className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{err}</div>}
 
-      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-        <section className="panel min-w-0 p-3 sm:p-5">
+      <div className="grid w-full min-w-0 max-w-full grid-cols-1 gap-4 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:gap-6">
+        <section className="panel w-full min-w-0 max-w-full p-3 sm:p-5">
           <h2 className="text-lg font-semibold">Create manual order</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">For phone/WhatsApp orders taken by staff.</p>
           <form onSubmit={createManualOrder} className="mt-4 space-y-4">
@@ -130,9 +130,9 @@ export default function AdminOrdersPage() {
             </div>
             <details open className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev)]">
               <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-[var(--text)]">Items <span className="font-normal text-[var(--muted)]">(tap to expand/collapse)</span></summary>
-              <div className="max-h-72 space-y-2 overflow-auto border-t border-[var(--line)] p-3">
+              <div className="max-h-72 space-y-2 overflow-x-hidden overflow-y-auto border-t border-[var(--line)] p-2 sm:p-3">
                 {products.filter(p => p.available !== false).map(p => (
-                  <div key={p.id} className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-[var(--line-soft)] bg-[var(--bg-elev)] px-3 py-2 text-sm">
+                  <div key={p.id} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-[var(--line-soft)] bg-[var(--bg-elev)] px-3 py-2 text-sm">
                     <span className="min-w-0 flex-1 basis-36">
                       <span className="block truncate font-medium text-[var(--text)]">{p.name}</span>
                       <span className="text-xs text-[var(--muted)]">{money(Number(p.price))}</span>
@@ -176,7 +176,7 @@ export default function AdminOrdersPage() {
               {filtered.length === 0 && <p className="text-[var(--muted)]">No orders found.</p>}
               {filtered.map(order => (
                 <div key={order.id} className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
-                  <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                  <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{order.order_token || "No token"}</span>
@@ -184,26 +184,26 @@ export default function AdminOrdersPage() {
                         <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{order.fulfillment_type || "delivery"}</span>
                         {order.source && <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{order.source}</span>}
                       </div>
-                      <div className="mt-1 text-xs text-[var(--muted)]">{new Date(order.created_at).toLocaleString()} {order.customer_name ? `· ${order.customer_name}` : ""} {order.customer_phone ? `· ${order.customer_phone}` : ""}</div>
+                      <div className="mt-1 break-words text-xs text-[var(--muted)]">{new Date(order.created_at).toLocaleString()} {order.customer_name ? `· ${order.customer_name}` : ""} {order.customer_phone ? `· ${order.customer_phone}` : ""}</div>
                     </div>
-                    <div className="min-w-0 text-left sm:text-right">
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-left sm:block sm:text-right">
                       <div className="font-semibold text-[var(--gold)]">{money(Number(order.total))}</div>
-                      <div className="text-xs text-[var(--muted)]">Subtotal {money(Number(order.subtotal))} · Fee {money(Number(order.delivery_fee))}</div>
+                      <div className="min-w-0 break-words text-xs text-[var(--muted)]">Subtotal {money(Number(order.subtotal))} · Fee {money(Number(order.delivery_fee))}</div>
                     </div>
                   </div>
-                  <div className="mt-3 min-w-0 break-words text-sm text-[var(--muted)]">
+                  <div className="mt-3 min-w-0 break-words [overflow-wrap:anywhere] text-sm text-[var(--muted)]">
                     {Array.isArray(order.items) ? order.items.map((it: any, idx: number) => (
                       <span key={idx}>{idx > 0 ? ", " : ""}{it.name} x{it.qty}</span>
                     )) : <span>Items unavailable</span>}
                   </div>
-                  <div className="mt-4 flex min-w-0 flex-wrap gap-2">
+                  <div className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap">
                     {["pending","confirmed"].includes(order.status) && (
                       <>
-                        <button className="btn-secondary" onClick={() => updateStatus(order, "completed")}>Mark completed</button>
-                        <button className="btn-danger" onClick={() => updateStatus(order, "cancelled")}>Cancel</button>
+                        <button className="btn-secondary w-full sm:w-auto" onClick={() => updateStatus(order, "completed")}>Mark completed</button>
+                        <button className="btn-danger w-full sm:w-auto" onClick={() => updateStatus(order, "cancelled")}>Cancel</button>
                       </>
                     )}
-                    <button className="btn-secondary" onClick={() => updateFulfillment(order, order.fulfillment_type === "takeout" ? "delivery" : "takeout")}>
+                    <button className="btn-secondary w-full sm:w-auto" onClick={() => updateFulfillment(order, order.fulfillment_type === "takeout" ? "delivery" : "takeout")}>
                       Switch to {order.fulfillment_type === "takeout" ? "delivery" : "takeout"}
                     </button>
                   </div>
