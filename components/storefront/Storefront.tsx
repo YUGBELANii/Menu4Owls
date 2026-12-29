@@ -263,7 +263,7 @@ export default function Storefront() {
               <section className="category-block" aria-label="Combo offers">
                 <h2 className="category-title">Combo Offers</h2>
                 {comboData.combos.filter((combo) => combo.collection_id === visitorCollectionId).map((combo) => (
-                  <div className="item-row" key={combo.id}>
+                  <div className="item-row combo-item-row" key={combo.id}>
                     <div className="item-content">
                       <div className="item-details">
                         <div className="item-name-row">
