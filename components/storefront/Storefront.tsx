@@ -264,25 +264,24 @@ export default function Storefront() {
                 <h2 className="category-title">Combo Offers</h2>
                 {comboData.combos.filter((combo) => combo.collection_id === visitorCollectionId).map((combo) => (
                   <div className="item-row combo-item-row" key={combo.id}>
-                    <div className="item-content">
-                      <div className="item-details">
-                        <div className="item-name-row">
-                          <span className="item-name">{combo.products?.name}</span>
-                          <span className="item-leader" />
+                    <div className="combo-offer">
+                      <div className="combo-offer-title">{combo.products?.name}</div>
+                      <div className="combo-offer-purchase">
+                        <div className="combo-offer-pricing">
                           <span className="item-price">₹{Number(combo.products?.price || 0).toFixed(0)}</span>
                           {combo.compare_at_price && (
-                            <span className="text-xs line-through" style={{ color: "var(--muted)" }}>₹{Number(combo.compare_at_price).toFixed(0)}</span>
+                            <span className="combo-offer-compare">₹{Number(combo.compare_at_price).toFixed(0)}</span>
                           )}
-                          <button
-                            type="button"
-                            className="order-btn"
-                            onClick={() => addItem({ id: combo.products.id, name: combo.products.name, price: Number(combo.products.price) }, 1)}
-                          >
-                            Add to Cart
-                          </button>
                         </div>
-                        <p className="item-desc">{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
+                        <button
+                          type="button"
+                          className="order-btn"
+                          onClick={() => addItem({ id: combo.products.id, name: combo.products.name, price: Number(combo.products.price) }, 1)}
+                        >
+                          Add to Cart
+                        </button>
                       </div>
+                      <p className="item-desc">{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
                     </div>
                   </div>
                 ))}
