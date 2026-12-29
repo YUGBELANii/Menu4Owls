@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type { StoreStatus } from "@/lib/types";
+import type { Product, StoreStatus } from "@/lib/types";
+import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { WHATSAPP_NUMBER } from "@/lib/config";
 import { buildWhatsAppMessage, cartCount, cartSubtotal, cartTotal, deliveryFeeFor, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
@@ -11,11 +12,24 @@ import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
 function formatMoney(n: number) { return `₹${Number(n).toFixed(2)}`; }
 
 export default function CartPage() {
-  const { cart, fulfillment, setFulfillment, changeQty, removeItem, clearCart } = useCart();
+  const { cart, fulfillment, setFulfillment, changeQty, removeItem, clearCart, addItem } = useCart();
+  const [menuProducts, setMenuProducts] = useState<Product[]>([]);
   const [status, setStatus] = useState<StoreStatus>({ is_open: false, is_late: false, message: "Checking store status..." });
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const supabase = getBrowserSupabase();
+        const { data } = await supabase.from("products").select("id,name,price,category,image_url,description,available").eq("available", true);
+        if (active && data) setMenuProducts(data as Product[]);
+      } catch {}
+    })();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -31,6 +45,28 @@ export default function CartPage() {
   const fee = deliveryFeeFor(fulfillment);
   const total = cartTotal(cart, fulfillment);
   const invalidChai = hasInvalidChai(cart);
+
+  const suggestions = useMemo(() => {
+    if (!cart.length || !menuProducts.length) return [];
+    const productById = new Map(menuProducts.map((product) => [product.id, product]));
+    const categories = cart.map((item) => (productById.get(item.id)?.category || "").toLowerCase());
+    const priorities: string[] = [];
+    if (categories.some((category) => category.includes("burger"))) priorities.push("fries", "beverages", "coffee");
+    if (categories.some((category) => category.includes("pizza"))) priorities.push("beverages", "fries");
+    if (categories.some((category) => category.includes("sandwich"))) priorities.push("fries", "beverages", "coffee");
+    if (categories.some((category) => category.includes("momo"))) priorities.push("beverages", "fries");
+    if (categories.some((category) => category.includes("maggi") || category.includes("noodle"))) priorities.push("beverages");
+    if (!priorities.length) priorities.push("beverages", "fries");
+    const uniquePriorities = Array.from(new Set(priorities));
+    const cartIds = new Set(cart.map((item) => item.id));
+    return menuProducts
+      .filter((product) => product.available !== false && !cartIds.has(product.id))
+      .map((product) => ({ product, rank: uniquePriorities.findIndex((category) => (product.category || "").toLowerCase().includes(category)) }))
+      .filter((entry) => entry.rank >= 0)
+      .sort((a, b) => a.rank - b.rank || a.product.name.localeCompare(b.product.name))
+      .slice(0, 4)
+      .map((entry) => entry.product);
+  }, [cart, menuProducts]);
 
   async function checkout() {
     if (busy) return;
@@ -122,6 +158,40 @@ export default function CartPage() {
                 <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--gold)] hover:opacity-80">＋ Add more items</Link>
               </div>
             </section>
+
+            {suggestions.length > 0 && (
+              <section className="panel rounded-2xl p-4 sm:p-5">
+                <div className="mb-3">
+                  <h2 className="text-base font-semibold text-[var(--text)]">Goes well with your order</h2>
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">A few picks that complement what you added.</p>
+                </div>
+                <div className="divide-y divide-[var(--line)]">
+                  {suggestions.map((product) => (
+                    <div key={product.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                      {PRODUCT_IMAGES_ENABLED && product.image_url ? (
+                        <img src={product.image_url} alt={product.name} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                      ) : (
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-elev-2)] text-lg" aria-hidden="true">
+                          {String(product.category || "").toLowerCase().includes("fries") ? "🍟" : String(product.category || "").toLowerCase().includes("beverage") ? "🥤" : "☕"}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[var(--text)]">{product.name}</p>
+                        <p className="text-xs text-[var(--muted)]">{formatMoney(Number(product.price))}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url }, 1)}
+                        className="rounded-lg border border-[var(--gold)]/50 px-3 py-1.5 text-xs font-semibold text-[var(--gold)] transition hover:bg-[rgba(212,168,83,0.10)]"
+                        aria-label={`Add ${product.name} to your order`}
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className="panel rounded-2xl p-4 sm:p-5">
               <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">How would you like your order?</h2>
