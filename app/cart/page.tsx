@@ -109,14 +109,15 @@ export default function CartPage() {
       </header>
 
       <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">Checkout</p>
-            <h1 className="mt-1 font-display text-3xl text-[var(--text)]">Your order</h1>
+        <div className="mb-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">Checkout</p>
+            <h1 className="mt-1 whitespace-nowrap font-display text-2xl leading-tight text-[var(--text)] sm:text-3xl">Your order</h1>
             <p className="mt-1 text-sm text-[var(--muted)]">{cartCount(cart)} {cartCount(cart) === 1 ? "item" : "items"} in your cart</p>
           </div>
-          <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${status.is_open ? "bg-emerald-900/40 text-emerald-300 ring-1 ring-emerald-700/40" : "bg-red-900/30 text-red-300 ring-1 ring-red-800/40"}`}>
-            {status.message || (status.is_open ? "Open now" : "Closed")}
+          <span className={`inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold ${status.is_open ? "bg-emerald-900/30 text-emerald-300 ring-1 ring-emerald-700/40" : "bg-red-900/25 text-red-300 ring-1 ring-red-800/40"}`}>
+            <span className={`h-2 w-2 shrink-0 rounded-full ${status.is_open ? "bg-emerald-400" : "bg-red-400"}`} aria-hidden="true" />
+            {status.is_open ? "Open · Orders accepted" : status.message || "Closed"}
           </span>
         </div>
 
