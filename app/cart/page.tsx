@@ -48,11 +48,7 @@ export default function CartPage() {
       const { requestId, orderItems } = getOrCreateRequestId(cart);
       const res = await fetch("/api/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: requestId, items: orderItems, fulfillment_type: fulfillment, policy_accepted: true }) });
       const result = await res.json().catch(() => null);
-      if (!res.ok || !result?.token || !result?.order_id) {
-        const message = result?.error || "Couldn't create your order. Please try again.";
-        if (result?.token && result?.order_id) throw new Error(`${message} (Order token: ${result.token})`);
-        throw new Error(message);
-      }
+      if (!res.ok || !result?.token || !result?.order_id) throw new Error(result?.error || "Couldn't create your order. Please try again.");
       const trustedTotal = Number.isFinite(Number(result.total)) ? Number(result.total) : total;
       const trustedFee = Number.isFinite(Number(result.delivery_fee)) ? Number(result.delivery_fee) : fee;
       const msg = buildWhatsAppMessage({ token: result.token, cart, fulfillment, total: trustedTotal, deliveryFee: trustedFee });
@@ -62,105 +58,131 @@ export default function CartPage() {
     finally { setBusy(false); }
   }
 
+  const canCheckout = !busy && cart.length > 0 && !invalidChai && status.is_open;
+
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="min-h-screen bg-[var(--bg)] pb-32">
       <header className="border-b border-[var(--line)] bg-[rgba(28,26,23,0.95)]">
-        <div className="container-shell flex items-center justify-between gap-4 py-4">
+        <div className="container-shell flex items-center justify-between gap-4 py-3">
           <Link href="/" className="flex items-center gap-3">
-            <img src="/OwlzLogo.png" alt="Owl'z Corner logo" className="h-10 w-10 rounded-full border border-[var(--line)] object-cover" />
-            <span className="font-display text-xl text-[var(--gold)]">Owl&apos;z Corner</span>
+            <img src="/OwlzLogo.png" alt="Owl'z Corner logo" className="h-9 w-9 rounded-full border border-[var(--line)] object-cover" />
+            <span className="font-display text-lg text-[var(--gold)]">Owl&apos;z Corner</span>
           </Link>
-          <Link href="/" className="btn-secondary">Back to menu</Link>
+          <Link href="/" className="text-sm font-medium text-[var(--muted)] hover:text-[var(--gold)]">← Menu</Link>
         </div>
       </header>
 
-      <main className="container-shell py-10">
-        <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+      <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
+        <div className="mb-5 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--gold)]">Checkout</p>
-            <h1 className="section-title mt-2">Your cart</h1>
-            <p className="mt-2 text-[var(--muted)]">Review your items, choose delivery or takeout, and place your order.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">Checkout</p>
+            <h1 className="mt-1 font-display text-3xl text-[var(--text)]">Your order</h1>
+            <p className="mt-1 text-sm text-[var(--muted)]">{cartCount(cart)} {cartCount(cart) === 1 ? "item" : "items"} in your cart</p>
           </div>
-          <span className={`badge ${status.is_open ? "bg-emerald-900/50 text-emerald-300 ring-1 ring-emerald-700/50" : "bg-red-900/40 text-red-300 ring-1 ring-red-800/50"}`}>{status.message || (status.is_open ? "Open" : "Closed")}</span>
+          <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${status.is_open ? "bg-emerald-900/40 text-emerald-300 ring-1 ring-emerald-700/40" : "bg-red-900/30 text-red-300 ring-1 ring-red-800/40"}`}>
+            {status.message || (status.is_open ? "Open now" : "Closed")}
+          </span>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[1fr_420px]">
-          <section className="panel p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">Items ({cartCount(cart)})</h2>
-              {cart.length > 0 && <button className="text-sm text-red-300 hover:text-red-200" onClick={clearCart}>Clear cart</button>}
-            </div>
-            {cart.length === 0 ? (
-              <div className="mt-6 rounded-xl border border-dashed border-[var(--line)] p-10 text-center">
-                <p className="text-[var(--muted)]">Your cart is empty.</p>
-                <Link href="/" className="btn-primary mt-4">Browse menu</Link>
+        {cart.length === 0 ? (
+          <section className="panel rounded-2xl p-8 text-center">
+            <p className="text-[var(--muted)]">Your cart is empty.</p>
+            <Link href="/" className="btn-primary mt-4 inline-flex">Browse menu</Link>
+          </section>
+        ) : (
+          <div className="space-y-4">
+            <section className="panel overflow-hidden rounded-2xl">
+              <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3 sm:px-5">
+                <h2 className="font-semibold text-[var(--text)]">Items in your order</h2>
+                <button className="text-xs font-medium text-red-300 hover:text-red-200" onClick={clearCart}>Clear cart</button>
               </div>
-            ) : (
-              <div className="mt-6 space-y-4">
+              <div className="divide-y divide-[var(--line)]">
                 {cart.map((item) => (
-                  <div key={item.id} className="flex gap-4 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">
-                    {PRODUCT_IMAGES_ENABLED && (item.image_url ? <img src={item.image_url} alt={item.name} className="h-20 w-20 rounded-lg object-cover" /> : <div className="h-20 w-20 rounded-lg bg-[var(--bg-elev-2)]" />)}
+                  <div key={item.id} className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5">
+                    {PRODUCT_IMAGES_ENABLED && (item.image_url
+                      ? <img src={item.image_url} alt={item.name} className="h-14 w-14 shrink-0 rounded-xl object-cover sm:h-16 sm:w-16" />
+                      : <div className="h-14 w-14 shrink-0 rounded-xl bg-[var(--bg-elev-2)] sm:h-16 sm:w-16" />)}
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="font-medium text-[var(--text)]">{item.name}</div>
-                          <div className="mt-1 text-sm text-[var(--muted)]">{formatMoney(item.price)} each</div>
-                        </div>
-                        <div className="font-semibold text-[var(--gold)]">{formatMoney(item.price * item.qty)}</div>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <button className="btn-secondary h-9 w-9 px-0" aria-label={`Decrease ${item.name}`} onClick={() => changeQty(item.id, -1)}>−</button>
-                          <span className="w-6 text-center text-sm">{item.qty}</span>
-                          <button className="btn-secondary h-9 w-9 px-0" aria-label={`Increase ${item.name}`} onClick={() => changeQty(item.id, 1)}>+</button>
-                        </div>
-                        <button onClick={() => removeItem(item.id)} className="text-sm text-red-300 hover:text-red-200">Remove</button>
+                      <p className="truncate text-sm font-semibold text-[var(--text)] sm:text-base">{item.name}</p>
+                      <p className="mt-0.5 text-xs text-[var(--muted)]">{formatMoney(item.price)} each</p>
+                      <button onClick={() => removeItem(item.id)} className="mt-1 text-xs text-[var(--muted)] underline decoration-[var(--line)] underline-offset-2 hover:text-red-300">Remove</button>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      <span className="text-sm font-semibold text-[var(--text)]">{formatMoney(item.price * item.qty)}</span>
+                      <div className="flex h-8 items-center gap-3 rounded-lg border border-[var(--line)] bg-[var(--bg-elev-2)] px-2">
+                        <button className="min-w-4 text-lg leading-none text-[var(--gold)]" aria-label={`Decrease ${item.name}`} onClick={() => changeQty(item.id, -1)}>−</button>
+                        <span className="min-w-3 text-center text-xs font-semibold tabular-nums">{item.qty}</span>
+                        <button className="min-w-4 text-lg leading-none text-[var(--gold)]" aria-label={`Increase ${item.name}`} onClick={() => changeQty(item.id, 1)}>+</button>
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
-            )}
-          </section>
+              <div className="border-t border-[var(--line)] px-4 py-3 sm:px-5">
+                <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--gold)] hover:opacity-80">＋ Add more items</Link>
+              </div>
+            </section>
 
-          <section className="panel h-fit p-5 sm:p-6">
-            <h2 className="text-xl font-semibold">Order summary</h2>
-            <div className="mt-5 space-y-4">
-              <div>
-                <div className="label">Fulfillment</div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => setFulfillment("delivery")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "delivery" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[var(--bg-elev-2)]"}`}>
-                    <div className="font-medium">Delivery</div><div className="text-xs text-[var(--muted)]">Fee ₹20</div>
-                  </button>
-                  <button onClick={() => setFulfillment("takeout")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "takeout" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[var(--bg-elev-2)]"}`}>
-                    <div className="font-medium">Takeout</div><div className="text-xs text-[var(--muted)]">Free pickup</div>
-                  </button>
+            <section className="panel rounded-2xl p-4 sm:p-5">
+              <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">How would you like your order?</h2>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" aria-pressed={fulfillment === "delivery"} onClick={() => setFulfillment("delivery")} className={`flex min-h-[76px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${fulfillment === "delivery" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.10)] ring-1 ring-[var(--gold)]" : "border-[var(--line)] bg-[var(--bg-elev-2)] hover:border-[var(--gold)]/50"}`}>
+                  <span className="text-2xl" aria-hidden="true">🛵</span>
+                  <span><span className="block text-sm font-semibold text-[var(--text)]">Delivery</span><span className="mt-0.5 block text-xs text-[var(--muted)]">Fee {formatMoney(deliveryFeeFor("delivery"))}</span></span>
+                  {fulfillment === "delivery" && <span className="ml-auto text-sm text-[var(--gold)]">✓</span>}
+                </button>
+                <button type="button" aria-pressed={fulfillment === "takeout"} onClick={() => setFulfillment("takeout")} className={`flex min-h-[76px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${fulfillment === "takeout" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.10)] ring-1 ring-[var(--gold)]" : "border-[var(--line)] bg-[var(--bg-elev-2)] hover:border-[var(--gold)]/50"}`}>
+                  <span className="text-2xl" aria-hidden="true">🛍️</span>
+                  <span><span className="block text-sm font-semibold text-[var(--text)]">Takeout</span><span className="mt-0.5 block text-xs text-[var(--muted)]">Free pickup</span></span>
+                  {fulfillment === "takeout" && <span className="ml-auto text-sm text-[var(--gold)]">✓</span>}
+                </button>
+              </div>
+            </section>
+
+            <section className="panel rounded-2xl px-4 py-3 sm:px-5">
+              <details>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                  <span className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[rgba(212,168,83,0.12)] text-[var(--gold)]">₹</span>
+                    <span><span className="block text-sm font-semibold text-[var(--text)]">Bill details</span><span className="block text-xs text-[var(--muted)]">Includes {fulfillment === "delivery" ? "delivery" : "free pickup"}</span></span>
+                  </span>
+                  <span className="flex items-center gap-3"><strong className="text-base text-[var(--gold)]">{formatMoney(total)}</strong><span className="text-[var(--muted)]">⌄</span></span>
+                </summary>
+                <div className="mt-3 space-y-2 border-t border-[var(--line)] pt-3 text-sm">
+                  <div className="flex justify-between"><span className="text-[var(--muted)]">Item total</span><span>{formatMoney(subtotal)}</span></div>
+                  <div className="flex justify-between"><span className="text-[var(--muted)]">{fulfillment === "delivery" ? "Delivery fee" : "Pickup fee"}</span><span>{formatMoney(fee)}</span></div>
+                  <div className="flex justify-between border-t border-[var(--line)] pt-2 font-semibold"><span>Total to pay</span><span className="text-[var(--gold)]">{formatMoney(total)}</span></div>
                 </div>
-              </div>
+              </details>
+            </section>
 
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4 text-sm">
-                <div className="flex justify-between py-1"><span className="text-[var(--muted)]">Subtotal</span><span>{formatMoney(subtotal)}</span></div>
-                <div className="flex justify-between py-1"><span className="text-[var(--muted)]">{fulfillment === "delivery" ? "Delivery fee" : "Pickup fee"}</span><span>{formatMoney(fee)}</span></div>
-                <div className="mt-2 flex justify-between border-t border-[var(--line)] pt-3 text-base font-semibold"><span>Total</span><span className="text-[var(--gold)]">{formatMoney(total)}</span></div>
-              </div>
+            {invalidChai && <p className="rounded-xl border border-amber-800/60 bg-amber-950/30 p-3 text-sm text-amber-200">Chai orders require a minimum of 5 cups.</p>}
 
-              {invalidChai && <p className="rounded-xl border border-amber-800/60 bg-amber-950/30 p-3 text-sm text-amber-200">Chai orders require a minimum of 5 cups.</p>}
-
-              <label className="flex items-start gap-3 text-sm text-[var(--muted)]">
-                <input type="checkbox" className="mt-1 h-4 w-4 accent-[#d4a853]" checked={policyAccepted} onChange={(e) => setPolicyAccepted(e.target.checked)} />
-                <span>I have read and accept the <Link href="/refund-policy" className="text-[var(--gold)] underline underline-offset-2">Refund & Order Policy</Link>.</span>
+            <section className="panel rounded-2xl p-4 sm:p-5">
+              <label className="flex cursor-pointer items-start gap-3 text-sm text-[var(--muted)]">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#d4a853]" checked={policyAccepted} onChange={(e) => setPolicyAccepted(e.target.checked)} />
+                <span>I accept the <Link href="/refund-policy" className="font-medium text-[var(--gold)] underline underline-offset-2">Refund &amp; Order Policy</Link>.</span>
               </label>
-
-              {notice && <div className="rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{notice}</div>}
-
-              <button onClick={checkout} disabled={busy || cart.length === 0 || invalidChai || !status.is_open} className="btn-primary w-full py-3 text-base">
-                {busy ? "Placing order..." : status.is_open ? "Place order on WhatsApp" : "Store is closed"}
-              </button>
-              <p className="text-xs text-[var(--muted)]">Your order is created securely first, then you&apos;ll confirm it on WhatsApp with a prefilled message.</p>
-            </div>
-          </section>
-        </div>
+              {notice && <div role="alert" className="mt-3 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{notice}</div>}
+            </section>
+          </div>
+        )}
       </main>
+
+      {cart.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-[rgba(28,26,23,0.96)] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_rgba(0,0,0,0.28)] backdrop-blur-xl">
+          <div className="mx-auto flex max-w-3xl items-center gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] uppercase tracking-wider text-[var(--muted)]">Total to pay</p>
+              <p className="text-xl font-bold tabular-nums text-[var(--text)]">{formatMoney(total)}</p>
+            </div>
+            <button onClick={checkout} disabled={!canCheckout} className="btn-primary min-h-12 min-w-[58%] px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[260px]">
+              {busy ? "Preparing order..." : !status.is_open ? "Store is closed" : !policyAccepted ? "Accept policy to continue" : "Continue to WhatsApp →"}
+            </button>
+          </div>
+          <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-[var(--muted)]">Your order is securely created before WhatsApp confirmation.</p>
+        </div>
+      )}
     </div>
   );
 }
