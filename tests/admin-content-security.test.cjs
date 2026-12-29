@@ -103,7 +103,7 @@ test('public banner reader retains visible-only filtering', async t => {
   await handler({ method: 'GET', query: { type: 'banners' } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(visibleFilter, true);
-  assert.equal(selected, 'id,title,content,image_url,display_order,created_at');
+  assert.equal(selected, 'id,title,content,image_url,theme,display_order,created_at,starts_at,ends_at');
   assert.equal(config.key, 'service-role-test-key');
   assert.deepEqual(config.options, { auth: { persistSession: false } });
 });
@@ -134,8 +134,8 @@ test('successful empty banner response removes the hard-coded fallback', async (
   assert.equal(host.removed, true);
 });
 
-test('failed banner API keeps the hard-coded fallback', async () => {
+test('failed banner API hides the hard-coded fallback (fail closed)', async () => {
   const { host, load } = makeBannerLoader(async () => { throw new Error('offline'); });
   await load();
-  assert.equal(host.removed, false);
+  assert.equal(host.removed, true);
 });

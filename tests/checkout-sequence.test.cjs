@@ -147,6 +147,7 @@ function makeBrowser(options = {}) {
     alert: message => alerts.push(message),
     trackVercelEvent() {},
     cart,
+    fulfillmentType: options.fulfillmentType || 'delivery',
     DELIVERY_CHARGE: 20,
     rewardRevealed: false,
     mysteryReward: null,

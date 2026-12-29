@@ -9,6 +9,7 @@ const nav = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/products", label: "Products" },
+  { href: "/admin/combos", label: "Combos" },
   { href: "/admin/promotions", label: "Promotions" },
   { href: "/admin/store-status", label: "Store Status" },
   { href: "/admin/business-contact", label: "Business Contact" },
@@ -19,7 +20,7 @@ const nav = [
 export default function AdminShell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle?: string }) {
   const pathname = usePathname();
   const { sessionEmail, logout } = useAdminAuth();
-  const navRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const container = navRef.current;
@@ -40,7 +41,7 @@ export default function AdminShell({ children, title, subtitle }: { children: Re
   }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="admin-page min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-[var(--bg)]">
       <div className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(28,26,23,0.96)] backdrop-blur">
         <div className="container-shell flex min-w-0 items-center justify-between gap-2 py-3 sm:gap-3 sm:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">

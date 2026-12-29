@@ -136,6 +136,179 @@
   .storefront-legacy .item-image-wrap { width: 92px; height: 84px; flex-basis: 92px; }
 }
 
+/* Quick-cart experiment: a persistent, full-width review action appears only after
+   the first item is added. This keeps add-to-cart non-navigating while making the
+   next action obvious on mobile and desktop. */
+.storefront-legacy .cart-widget {
+  left: 50%;
+  right: auto;
+  width: min(calc(100% - 32px), 520px);
+  transform: translateX(-50%);
+  bottom: calc(14px + env(safe-area-inset-bottom));
+}
+.storefront-legacy .cart-widget:has(.cart-count-badge[data-count="0"]) {
+  display: none;
+}
+.storefront-legacy .cart-toggle {
+  width: 100%;
+  min-height: 58px;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 15px;
+  padding: 14px 20px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.42), 0 0 0 1px rgba(232,163,61,0.2);
+}
+.storefront-legacy .cart-toggle > span:not(.cart-count-badge) {
+  display: none;
+}
+.storefront-legacy .cart-toggle::after {
+  content: "Review order  →";
+  font-size: 0.96rem;
+  letter-spacing: 0.01em;
+}
+.storefront-legacy .cart-count-badge {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 25px;
+  height: 25px;
+  line-height: 1;
+  background: #1c1a17;
+  color: var(--accent);
+  border: 1px solid rgba(28,26,23,0.3);
+}
+.storefront-legacy .cart-toggle:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront-legacy .cart-toggle { transition: none; }
+}
+
+
+/* Responsive combo offer layout: title, pricing and action use separate
+   rows on compact screens instead of competing for one horizontal line. */
+.storefront-legacy .combo-item-row,
+.storefront-legacy .combo-item-row .item-content,
+.storefront-legacy .combo-item-row .item-details { min-width: 0; width: 100%; }
+.storefront-legacy .combo-item-name-row { min-width: 0; flex-wrap: wrap; }
+.storefront-legacy .combo-item-name { flex: 1 1 100%; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.storefront-legacy .combo-item-name-row .item-leader { display: none; }
+.storefront-legacy .combo-item-name-row .item-price { margin-right: 2px; }
+.storefront-legacy .combo-item-name-row .order-btn { margin-left: auto; }
+.storefront-legacy .combo-item-row .item-desc { max-width: none; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .storefront-legacy .combo-item-name-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px 12px; }
+  .storefront-legacy .combo-item-name { grid-column: 1 / -1; }
+  .storefront-legacy .combo-item-name-row .item-price { grid-column: 1; grid-row: 2; }
+  .storefront-legacy .combo-item-name-row .order-btn { grid-column: 2; grid-row: 2; margin: 0; }
+  .storefront-legacy .combo-item-name-row > .text-xs { grid-column: 1; grid-row: 3; }
+  .storefront-legacy .combo-item-row .item-desc { line-height: 1.5; }
+}
+
+
+/* Combo offer is a menu row with explicit responsive regions, not the generic
+   product-name flex row. This prevents long names/prices/actions competing. */
+.storefront-legacy .combo-offer,
+.storefront-legacy .combo-item-row,
+.storefront-legacy .combo-item-row * { min-width: 0; }
+.storefront-legacy .combo-offer { width: 100%; display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+.storefront-legacy .combo-offer-title { font-size: 1.02rem; font-weight: 650; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; }
+.storefront-legacy .combo-offer-purchase { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.storefront-legacy .combo-offer-pricing { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.storefront-legacy .combo-offer-compare { color: var(--muted); font-size: .8rem; text-decoration: line-through; white-space: nowrap; }
+.storefront-legacy .combo-offer-purchase .order-btn { margin: 0; }
+.storefront-legacy .combo-offer .item-desc { max-width: none; overflow-wrap: anywhere; word-break: normal; }
+@media (max-width: 420px) {
+  .storefront-legacy .combo-offer-purchase { gap: 8px; }
+  .storefront-legacy .combo-offer-purchase .order-btn { padding: 7px 10px; font-size: .74rem; }
+}
+
+/* Ensure admin page sections and nested cards shrink to the viewport. */
+.admin-page,
+.admin-page main,
+.admin-page section,
+.admin-page form { min-width: 0; max-width: 100%; }
+
+
+/* Final storefront-only combo layout override.
+   Keep the offer name on its own row; price and CTA share the next row. */
+.storefront-legacy .category-block .combo-item-row {
+  display: block;
+  width: 100%;
+  padding: 16px 4px;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "purchase" "description";
+  width: 100%;
+  gap: 9px;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-title {
+  grid-area: title;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-purchase {
+  grid-area: purchase;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-pricing {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-purchase .order-btn {
+  justify-self: end;
+  margin: 0;
+  max-width: 100%;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer .item-desc {
+  grid-area: description;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+@media (max-width: 360px) {
+  .storefront-legacy .category-block .combo-item-row .combo-offer-purchase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .storefront-legacy .category-block .combo-item-row .combo-offer-purchase .order-btn {
+    justify-self: start;
+  }
+}
+
+
+/* Match ordinary menu item order: name, description, then price + action. */
+.storefront-legacy .category-block .combo-item-row .combo-offer {
+  grid-template-areas: "title" "description" "purchase";
+  gap: 7px;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-description {
+  grid-area: description;
+  margin: 0;
+}
+.storefront-legacy .category-block .combo-item-row .combo-offer-purchase {
+  grid-area: purchase;
+}
+
 
 /* Compact rotating announcement slider */
 .storefront-legacy .announcement-wrap { padding-top: 14px; padding-bottom: 0; }

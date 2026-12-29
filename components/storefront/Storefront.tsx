@@ -40,6 +40,8 @@ export default function Storefront() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const { cart, addItem } = useCart();
   const [weekly, setWeekly] = useState<any[] | null>(null);
+  const [comboData, setComboData] = useState<{ collections: any[]; combos: any[] }>({ collections: [], combos: [] });
+  const [visitorCollectionId, setVisitorCollectionId] = useState<string | null>(null);
   const [dropNow, setDropNow] = useState(() => Date.now());
 
   async function loadStatus() {
@@ -74,7 +76,11 @@ export default function Storefront() {
       try {
         // Categories are derived from product.category (legacy behavior).
         // Avoid querying a dedicated categories table that may not exist in this Supabase project.
-        const pRes = await supabase.from("products").select("id,name,price,category,image_url,description,available,created_at").order("name");
+        const pRes = await supabase
+          .from("products")
+          .select("id,name,price,category,image_url,description,available,created_at")
+          .neq("category", "Combo")
+          .order("name");
         if (pRes.error) throw pRes.error;
         if (!mounted) return;
         const prods = (pRes.data || []) as Product[];
@@ -90,6 +96,7 @@ export default function Storefront() {
     })();
     loadStatus();
     loadBanners();
+    fetch("/api/combos", { cache: "no-store" }).then(res => res.ok ? res.json() : null).then(data => { if (mounted && data) setComboData({ collections: data.collections || [], combos: data.combos || [] }); }).catch(() => {});
     // weekly leaderboard (best-effort, legacy feature)
     (async () => {
       try {
@@ -123,6 +130,53 @@ export default function Storefront() {
   }, [products, dropNow]);
 
   const todaysDrop = useMemo(() => getTodaysDropProducts(products, dropNow), [products, dropNow]);
+
+  // Assign one collection per browser for 30 minutes. The assignment is local to
+  // this browser and rotates to a different collection when possible.
+  useEffect(() => {
+    const eligible = comboData.collections.filter((collection) =>
+      comboData.combos.some((combo) => combo.collection_id === collection.id)
+    );
+    if (!eligible.length) { setVisitorCollectionId(null); return; }
+    const storageKey = "owlz-combo-rotation-v1";
+    const now = Date.now();
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      const stillValid = saved && saved.expiresAt > now && eligible.some((item) => item.id === saved.collectionId);
+      if (stillValid) {
+        setVisitorCollectionId(saved.collectionId);
+        return;
+      }
+      const choices = eligible.length > 1
+        ? eligible.filter((item) => item.id !== saved?.collectionId)
+        : eligible;
+      const selected = choices[Math.floor(Math.random() * choices.length)];
+      const assignment = { collectionId: selected.id, expiresAt: now + 30 * 60 * 1000 };
+      localStorage.setItem(storageKey, JSON.stringify(assignment));
+      setVisitorCollectionId(selected.id);
+    } catch {
+      setVisitorCollectionId(eligible[Math.floor(Math.random() * eligible.length)].id);
+    }
+  }, [comboData]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const eligible = comboData.collections.filter((collection) =>
+        comboData.combos.some((combo) => combo.collection_id === collection.id)
+      );
+      if (eligible.length < 2) return;
+      try {
+        const storageKey = "owlz-combo-rotation-v1";
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (saved?.expiresAt && saved.expiresAt > Date.now()) return;
+        const choices = eligible.filter((item) => item.id !== visitorCollectionId);
+        const selected = choices[Math.floor(Math.random() * choices.length)] || eligible[0];
+        localStorage.setItem(storageKey, JSON.stringify({ collectionId: selected.id, expiresAt: Date.now() + 30 * 60 * 1000 }));
+        setVisitorCollectionId(selected.id);
+      } catch { /* local storage may be unavailable */ }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [comboData, visitorCollectionId]);
 
   const categoryNames = useMemo(() => {
     const fromCats = categories.map(c => c.name).filter(Boolean);
@@ -271,6 +325,34 @@ export default function Storefront() {
               </section>
             )}
 
+            {!loading && !error && activeCategory === "all" && !query.trim() && visitorCollectionId && (
+              <section className="category-block" aria-label="Combo offers">
+                <h2 className="category-title">Combo Offers</h2>
+                {comboData.combos.filter((combo) => combo.collection_id === visitorCollectionId).map((combo) => (
+                  <div className="item-row combo-item-row" key={combo.id}>
+                    <div className="combo-offer">
+                      <div className="combo-offer-title">{combo.products?.name}</div>
+                      <p className="item-desc combo-offer-description">{(combo.combo_items || []).map((item: any) => `${item.quantity} × ${item.products?.name}`).join(" · ")}</p>
+                      <div className="combo-offer-purchase">
+                        <div className="combo-offer-pricing">
+                          <span className="item-price">₹{Number(combo.products?.price || 0).toFixed(0)}</span>
+                          {combo.compare_at_price && (
+                            <span className="combo-offer-compare">₹{Number(combo.compare_at_price).toFixed(0)}</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="order-btn"
+                          onClick={() => addItem({ id: combo.products.id, name: combo.products.name, price: Number(combo.products.price) }, 1)}
+                        >
+                          Add to Cart
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
             {!loading && !error && weekly && weekly.length > 0 && activeCategory === "all" && !query.trim() && (
               <section className="category-block leaderboard-section" aria-labelledby="leaderboard-title">
                 <h2 id="leaderboard-title" className="category-title">Most Ordered This Week</h2>

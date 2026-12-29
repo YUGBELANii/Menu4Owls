@@ -31,7 +31,7 @@ function loadProductDrop() {
   };
 }
 
-test('Today's Drop includes products created inside the 48-hour window', () => {
+test("Today's Drop includes products created inside the 48-hour window", () => {
   const drop = loadProductDrop();
   const now = Date.parse('2026-12-14T18:00:00.000Z');
   try {
@@ -75,7 +75,7 @@ test('future, missing, and invalid creation timestamps are not featured', () => 
   }
 });
 
-test('Today's Drop orders active products newest first', () => {
+test("Today's Drop orders active products newest first", () => {
   const drop = loadProductDrop();
   const now = Date.parse('2026-12-14T18:00:00.000Z');
   try {
