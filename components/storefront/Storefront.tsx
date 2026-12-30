@@ -10,6 +10,7 @@ import { cartCount } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
 import { getTodaysDropProducts, TODAYS_DROP_WINDOW_MS } from "@/lib/product-drop";
+import { matchesMenuSearch } from "@/lib/menu-search";
 
 const fallbackStatus: StoreStatus = { is_open: false, is_late: false, message: "Checking store status…" };
 
@@ -123,10 +124,9 @@ export default function Storefront() {
   }, [categories, products]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return products.filter(p => {
-      const matchesQ = !q || p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q);
-      const matchesC = activeCategory === "all" || (p.category || "") === activeCategory;
+    return products.filter((product) => {
+      const matchesQ = matchesMenuSearch(product, query);
+      const matchesC = activeCategory === "all" || (product.category || "") === activeCategory;
       return matchesQ && matchesC;
     });
   }, [products, query, activeCategory]);
@@ -241,7 +241,7 @@ export default function Storefront() {
               <input
                 type="search"
                 id="menuSearch"
-                placeholder="Search coffee, maggi, fries…"
+                placeholder="Search pizza, 🍕, burger, 🧀…"
                 aria-label="Search the menu"
                 aria-controls="menu-root"
                 autoComplete="off"
