@@ -102,7 +102,9 @@
 .storefront-legacy .item-leader { flex: 1; min-width: 12px; border-bottom: 1px dotted var(--muted); transform: translateY(-4px); opacity: 0.4; }
 .storefront-legacy .item-price { font-family: "IBM Plex Mono", monospace; font-size: 0.95rem; font-weight: 500; color: var(--accent); white-space: nowrap; flex-shrink: 0; }
 .storefront-legacy .item-desc { color: var(--muted); font-size: 0.88rem; line-height: 1.55; margin: 6px 0 0; max-width: 60ch; }
-.storefront-legacy .item-unavailable { opacity: 0.45; }
+.storefront-legacy .item-unavailable { opacity: 1; }
+.storefront-legacy .item-unavailable .item-name { color: var(--muted); }
+.storefront-legacy .item-unavailable .item-desc { color: var(--muted); }
 .storefront-legacy .item-unavailable .item-name::after { content: " — sold out"; font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; color: var(--brick); text-transform: uppercase; letter-spacing: 0.04em; }
 
 .storefront-legacy .order-btn { display: inline-flex; align-items: center; justify-content: center; padding: 7px 14px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--radius-md); color: var(--accent); text-decoration: none; font-size: 0.78rem; font-weight: 600; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
@@ -587,4 +589,40 @@
 @media (max-width: 520px) {
   .storefront-legacy .stock-dialog { padding: 24px 20px; }
   .storefront-legacy .stock-dialog h2 { font-size: 1.45rem; }
+}
+
+/* Compact mobile menu rows: keep the product name, price and CTA in a
+   predictable layout, including sold-out items. */
+@media (max-width: 700px) {
+  .storefront-legacy .item-content,
+  .storefront-legacy .item-details {
+    min-width: 0;
+    width: 100%;
+  }
+  .storefront-legacy .item-name-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .storefront-legacy .item-name {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .storefront-legacy .item-price {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+  }
+  .storefront-legacy .item-name-row .order-btn {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    margin: 0;
+  }
+  .storefront-legacy .item-desc {
+    max-width: none;
+    overflow-wrap: anywhere;
+  }
 }
