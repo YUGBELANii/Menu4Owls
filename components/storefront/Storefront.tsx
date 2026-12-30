@@ -44,6 +44,7 @@ export default function Storefront() {
   const [comboData, setComboData] = useState<{ collections: any[]; combos: any[] }>({ collections: [], combos: [] });
   const [visitorCollectionId, setVisitorCollectionId] = useState<string | null>(null);
   const [dropNow, setDropNow] = useState(() => Date.now());
+  const [unavailableProduct, setUnavailableProduct] = useState<Product | null>(null);
 
   async function loadStatus() {
     try {
@@ -211,10 +212,20 @@ export default function Storefront() {
   }, [filtered, categoryNames]);
 
   const addToCart = useCallback((p: Product) => {
-    if (p.available === false) return;
+    if (p.available === false) {
+      setUnavailableProduct(p);
+      return;
+    }
     // IMPORTANT: add only. Do NOT open cart, do NOT navigate.
     addItem({ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }, 1);
   }, [addItem]);
+
+  const unavailableAlternatives = useMemo(() => {
+    if (!unavailableProduct) return [];
+    const available = products.filter((product) => product.available !== false && product.id !== unavailableProduct.id);
+    const sameCategory = available.filter((product) => product.category === unavailableProduct.category);
+    return (sameCategory.length ? sameCategory : available).slice(0, 3);
+  }, [products, unavailableProduct]);
 
   function scrollToCategory(name: string) {
     setActiveCategory(name);
@@ -321,7 +332,7 @@ export default function Storefront() {
               <section className="category-block todays-drop-section" aria-labelledby="todays-drop-title">
                 <h2 id="todays-drop-title" className="category-title">Today&apos;s Drop</h2>
                 <p className="todays-drop-note">Fresh additions · Featured for 48 hours</p>
-                {todaysDrop.map(product => <ProductRow key={`drop-${product.id}`} product={product} onAdd={addToCart} />)}
+                {todaysDrop.map(product => <ProductRow key={`drop-${product.id}`} product={product} onAdd={addToCart} onUnavailable={setUnavailableProduct} />)}
               </section>
             )}
 
@@ -367,7 +378,7 @@ export default function Storefront() {
                     description: `#${index + 1} this week · ${Number(item.total_quantity || 0).toLocaleString()} ordered`,
                     available: menuProduct?.available !== false,
                   };
-                  return <ProductRow key={`lb-${item.product_id}-${index}`} product={p} onAdd={addToCart} />;
+                  return <ProductRow key={`lb-${item.product_id}-${index}`} product={p} onAdd={addToCart} onUnavailable={setUnavailableProduct} />;
                 })}
               </section>
             )}
@@ -375,12 +386,40 @@ export default function Storefront() {
             {!loading && !error && groups.map(([category, items]) => (
               <section className="category-block" id={categoryId(category)} key={category}>
                 <h2 className="category-title">{category}</h2>
-                {items.map((p) => <ProductRow key={p.id} product={p} onAdd={addToCart} />)}
+                {items.map((p) => <ProductRow key={p.id} product={p} onAdd={addToCart} onUnavailable={setUnavailableProduct} />)}
               </section>
             ))}
           </div>
         </div>
       </main>
+
+      {unavailableProduct && (
+        <div className="stock-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setUnavailableProduct(null); }}>
+          <section className="stock-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-dialog-title">
+            <button type="button" className="stock-dialog-close" aria-label="Close" onClick={() => setUnavailableProduct(null)}>×</button>
+            <p className="stock-dialog-kicker">Kitchen update</p>
+            <h2 id="stock-dialog-title">Sorry, {unavailableProduct.name} is unavailable</h2>
+            <p className="stock-dialog-copy">That item can’t be added right now. Here are a few things you can order instead.</p>
+            {unavailableAlternatives.length > 0 ? (
+              <div className="stock-alternatives">
+                <h3>{unavailableAlternatives.some((item) => item.category === unavailableProduct.category) ? "You might also like" : "Available alternatives"}</h3>
+                {unavailableAlternatives.map((product) => (
+                  <div className="stock-alternative" key={product.id}>
+                    <div className="stock-alternative-details">
+                      <span>{product.name}</span>
+                      <strong>₹{Number(product.price).toFixed(0)}</strong>
+                    </div>
+                    <button type="button" className="order-btn" onClick={() => { addToCart(product); setUnavailableProduct(null); }}>Add</button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="stock-no-alternatives">No other items are available at the moment.</p>
+            )}
+            <button type="button" className="stock-continue-btn" onClick={() => setUnavailableProduct(null)}>Continue browsing</button>
+          </section>
+        </div>
+      )}
 
       <footer style={{ borderTop: "1px solid var(--border)", padding: "28px 0 90px" }}>
         <div className="container" style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", color: "var(--muted)", fontSize: "0.9rem" }}>
@@ -404,7 +443,7 @@ export default function Storefront() {
   );
 }
 
-const ProductRow = memo(function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
+const ProductRow = memo(function ProductRow({ product, onAdd, onUnavailable }: { product: Product; onAdd: (p: Product) => void; onUnavailable: (p: Product) => void }) {
   const imageUrl = PRODUCT_IMAGES_ENABLED && typeof product.image_url === "string" && product.image_url.trim() ? safeImageUrl(product.image_url) : "";
   const canOrder = product.available !== false;
   const price = Number(product.price);
@@ -422,16 +461,14 @@ const ProductRow = memo(function ProductRow({ product, onAdd }: { product: Produ
             <span className="item-name">{product.name || "Menu item"}</span>
             <span className="item-leader"></span>
             <span className="item-price">₹{Number.isFinite(price) ? price.toFixed(0) : "—"}</span>
-            {canOrder && (
-              <button
-                type="button"
-                className="order-btn"
-                aria-label={`Add ${product.name || "menu item"} to cart`}
-                onClick={(e) => { e.stopPropagation(); onAdd(product); }}
-              >
-                Add to Cart
-              </button>
-            )}
+            <button
+              type="button"
+              className="order-btn"
+              aria-label={`Add ${product.name || "menu item"} to cart`}
+              onClick={(e) => { e.stopPropagation(); canOrder ? onAdd(product) : onUnavailable(product); }}
+            >
+              Add to Cart
+            </button>
           </div>
           {product.description ? <p className="item-desc">{product.description}</p> : null}
         </div>
