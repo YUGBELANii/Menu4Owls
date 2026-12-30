@@ -591,8 +591,8 @@
   .storefront-legacy .stock-dialog h2 { font-size: 1.45rem; }
 }
 
-/* Compact mobile menu rows: keep the product name, price and CTA in a
-   predictable layout, including sold-out items. */
+/* Preserve the original menu rhythm on phones: product name, price and
+   Add to Cart share the first row; the description stays directly below. */
 @media (max-width: 700px) {
   .storefront-legacy .item-content,
   .storefront-legacy .item-details {
@@ -601,28 +601,42 @@
   }
   .storefront-legacy .item-name-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 8px 12px;
+    gap: 8px 10px;
+    width: 100%;
   }
   .storefront-legacy .item-name {
-    grid-column: 1 / -1;
     min-width: 0;
+    white-space: normal;
+    overflow: visible;
     overflow-wrap: anywhere;
   }
+  .storefront-legacy .item-leader {
+    display: none;
+  }
   .storefront-legacy .item-price {
-    grid-column: 1;
-    grid-row: 2;
     margin: 0;
   }
   .storefront-legacy .item-name-row .order-btn {
-    grid-column: 2;
-    grid-row: 2;
     justify-self: end;
     margin: 0;
   }
   .storefront-legacy .item-desc {
     max-width: none;
+    margin-top: 8px;
     overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 380px) {
+  .storefront-legacy .item-name-row {
+    gap: 7px;
+  }
+  .storefront-legacy .item-name {
+    font-size: .94rem;
+  }
+  .storefront-legacy .item-name-row .order-btn {
+    padding: 7px 10px;
+    font-size: .73rem;
   }
 }
