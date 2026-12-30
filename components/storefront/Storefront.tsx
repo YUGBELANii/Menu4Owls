@@ -463,11 +463,11 @@ const ProductRow = memo(function ProductRow({ product, onAdd, onUnavailable }: {
             <span className="item-price">₹{Number.isFinite(price) ? price.toFixed(0) : "—"}</span>
             <button
               type="button"
-              className={canOrder ? "order-btn" : "order-btn order-btn-unavailable"}
-              aria-label={canOrder ? `Add ${product.name || "menu item"} to cart` : `Find alternatives for ${product.name || "unavailable menu item"}`}
+              className="order-btn"
+              aria-label={`Add ${product.name || "menu item"} to cart`}
               onClick={(e) => { e.stopPropagation(); canOrder ? onAdd(product) : onUnavailable(product); }}
             >
-              {canOrder ? "Add to Cart" : "Find alternatives"}
+              Add to Cart
             </button>
           </div>
           {product.description ? <p className="item-desc">{product.description}</p> : null}
