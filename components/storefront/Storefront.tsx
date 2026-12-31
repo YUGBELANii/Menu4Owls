@@ -32,8 +32,7 @@ export default function Storefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
-  const heroBanner = banners.find((banner) => banner.placement === "hero");
-  const sliderBanners = banners.filter((banner) => banner.placement !== "hero");
+  const sliderBanners = banners;
   const [activeBanner, setActiveBanner] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const [status, setStatus] = useState<StoreStatus>(fallbackStatus);
@@ -242,19 +241,6 @@ export default function Storefront() {
       <SiteHeader cartCount={count} />
 
       <header className="hero">
-        {heroBanner && (
-          <div className="container hero-feature-wrap" aria-label="Featured banner">
-            <section className={`hero-feature-banner ${heroBanner.theme}`}>
-              <span className="hero-feature-year" aria-hidden="true">2027</span>
-              <div className="hero-feature-copy">
-                <p className="hero-feature-kicker">OWL’Z CORNER · NEW YEAR 2027</p>
-                <h2>{heroBanner.title}</h2>
-                {heroBanner.content && <><p className="hero-feature-description">{heroBanner.content.split("\n")[0]}</p>{heroBanner.content.split("\n").slice(1).join(" ").trim() && <p className="hero-feature-cta">{heroBanner.content.split("\n").slice(1).join(" ").trim()}</p>}</>}
-              </div>
-            </section>
-          </div>
-        )}
-
         {sliderBanners.length > 0 && (
           <div className="container announcement-wrap" aria-label="Store announcements">
             <div className="banner-slider">
@@ -270,14 +256,15 @@ export default function Storefront() {
               >
                 <div className="banner-slider-track" style={{ transform: `translateX(-${activeBanner * 100}%)` }}>
                   {sliderBanners.map((b, index) => (
-                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : "gold"} ${b.is_featured && b.theme === "gold" ? "new-year" : ""}`} aria-hidden={index !== activeBanner}>
+                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : "gold"} ${b.placement === "hero" && b.theme === "gold" ? "new-year" : ""}`} aria-hidden={index !== activeBanner}>
                       {b.image_url && (
                         <img className="banner-slide-image" src={safeImageUrl(b.image_url)} alt={b.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                       )}
+                      {b.placement === "hero" && b.theme === "gold" && <span className="banner-new-year-year" aria-hidden="true">2027</span>}
                       <div className="banner-slide-copy">
-                        <p className="ann-kicker">{b.is_featured && b.theme === "gold" ? "OWL’Z CORNER · NEW YEAR 2027" : "Announcement"} {!b.is_featured && <span>{String(index + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span>}</p>
+                        <p className="ann-kicker">{b.placement === "hero" && b.theme === "gold" ? "OWL’Z CORNER · NEW YEAR 2027" : "Announcement"} {!(b.placement === "hero" && b.theme === "gold") && <span>{String(index + 1).padStart(2, "0")} / {String(sliderBanners.length).padStart(2, "0")}</span>}</p>
                         <h2>{b.title}</h2>
-                        {b.content && (b.is_featured && b.theme === "gold" ? <><p className="banner-new-year-copy">{b.content.split("\n")[0]}</p>{b.content.split("\n").slice(1).join(" ").trim() && <p className="banner-new-year-cta">{b.content.split("\n").slice(1).join(" ").trim()}</p>}</> : <p>{b.content}</p>)}
+                        {b.content && (b.placement === "hero" && b.theme === "gold" ? <><p className="banner-new-year-copy">{b.content.split("\n")[0]}</p>{b.content.split("\n").slice(1).join(" ").trim() && <p className="banner-new-year-cta">{b.content.split("\n").slice(1).join(" ").trim()}</p>}</> : <p>{b.content}</p>)}
                         {b.destination_url && <a className="banner-slide-link" href={b.destination_url} target="_blank" rel="noopener noreferrer">Visit store / Get directions ↗</a>}
                       </div>
                     </section>
@@ -297,7 +284,7 @@ export default function Storefront() {
           </div>
         )}
 
-        <div className="container" style={{ paddingTop: (heroBanner || sliderBanners.length > 0) ? 12 : 0 }}>
+        <div className="container" style={{ paddingTop: sliderBanners.length > 0 ? 12 : 0 }}>
           <p className="eyebrow">Today&apos;s Menu</p>
           <h1>What we&apos;re serving</h1>
           <p>Everything below is made fresh, updated straight from our kitchen list — nothing here is stale.</p>
