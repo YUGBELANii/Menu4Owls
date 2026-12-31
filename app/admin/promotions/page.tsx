@@ -100,7 +100,7 @@ export default function AdminPromotionsPage() {
                   <option value="dark">Dark</option>
                   <option value="vyapione">VyapiOne Brand</option>
                 </select></div>
-              <div><label className="label">Placement</label><select className="input" value={placement} onChange={e=>setPlacement(e.target.value as "hero"|"slider")}><option value="slider">Announcement slider</option><option value="hero">Top feature banner</option></select></div><div><label className="label">Display order</label><input className="input" type="number" value={displayOrder} onChange={e=>setDisplayOrder(Number(e.target.value))} /></div>
+              <div><label className="label">Placement</label><select className="input" value={placement} onChange={e=>setPlacement(e.target.value as "hero"|"slider")}><option value="slider">Regular announcement design</option><option value="hero">Featured New Year-style slide</option></select></div><div><label className="label">Display order</label><input className="input" type="number" value={displayOrder} onChange={e=>setDisplayOrder(Number(e.target.value))} /></div>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="label">Starts at (optional)</label><input className="input" type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)} /></div>
@@ -128,7 +128,7 @@ export default function AdminPromotionsPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{b.title}</span>
-                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span><span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.placement === "hero" ? "Top feature" : "Announcement slider"}</span>
+                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span><span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.placement === "hero" ? "Featured slide" : "Announcement slider"}</span>
                         {b.is_featured && <span className="badge bg-amber-900/40 text-amber-200">First slide</span>}
                         <span className={`badge ${b.visible ? "bg-emerald-900/40 text-emerald-200" : "bg-red-900/40 text-red-200"}`}>{b.visible ? "Visible" : "Hidden"}</span>
                       </div>
