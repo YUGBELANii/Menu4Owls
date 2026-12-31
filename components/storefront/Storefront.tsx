@@ -114,10 +114,10 @@ export default function Storefront() {
 
   useEffect(() => { setActiveBanner(0); }, [banners]);
   useEffect(() => {
-    if (banners.length < 2) return;
+    if (sliderBanners.length < 2) return;
     const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % sliderBanners.length), 6000);
     return () => window.clearInterval(timer);
-  }, [banners.length]);
+  }, [sliderBanners.length]);
 
   useEffect(() => {
     const nextExpiry = products.reduce<number | null>((nearest, product) => {
@@ -274,7 +274,6 @@ export default function Storefront() {
                       {b.image_url && (
                         <img className="banner-slide-image" src={safeImageUrl(b.image_url)} alt={b.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                       )}
-                      <span className="banner-new-year-year" aria-hidden="true">2027</span>
                       <div className="banner-slide-copy">
                         <p className="ann-kicker">{b.is_featured && b.theme === "gold" ? "OWL’Z CORNER · NEW YEAR 2027" : "Announcement"} {!b.is_featured && <span>{String(index + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span>}</p>
                         <h2>{b.title}</h2>
