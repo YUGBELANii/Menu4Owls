@@ -27,7 +27,7 @@ export default function AdminPromotionsPage() {
   const [editing, setEditing] = useState<Banner | null>(null);
   const [title, setTitle] = useState(""); const [content, setContent] = useState("");
   const [imageUrl, setImageUrl] = useState(""); const [destinationUrl, setDestinationUrl] = useState(""); const [theme, setTheme] = useState<"gold"|"blood"|"dark"|"vyapione">("gold");
-  const [visible, setVisible] = useState(true); const [displayOrder, setDisplayOrder] = useState(0);
+  const [visible, setVisible] = useState(true); const [displayOrder, setDisplayOrder] = useState(0); const [placement, setPlacement] = useState<"hero"|"slider">("slider");
   const [startsAt, setStartsAt] = useState(""); const [endsAt, setEndsAt] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -47,13 +47,13 @@ export default function AdminPromotionsPage() {
   }
   useEffect(() => { load(); }, []); // eslint-disable-line
 
-  function reset() { setEditing(null); setTitle(""); setContent(""); setImageUrl(""); setDestinationUrl(""); setTheme("gold"); setVisible(true); setDisplayOrder(0); setStartsAt(""); setEndsAt(""); }
-  function edit(b: Banner) { setEditing(b); setTitle(b.title); setContent(b.content || ""); setImageUrl(b.image_url || ""); setDestinationUrl(b.destination_url || ""); setTheme((b.theme as any) || "gold"); setVisible(b.visible !== false); setDisplayOrder(Number(b.display_order || 0)); setStartsAt(toLocalInput(b.starts_at)); setEndsAt(toLocalInput(b.ends_at)); window.scrollTo({top:0,behavior:"smooth"}); }
+  function reset() { setEditing(null); setTitle(""); setContent(""); setImageUrl(""); setDestinationUrl(""); setTheme("gold"); setVisible(true); setDisplayOrder(0); setPlacement("slider"); setStartsAt(""); setEndsAt(""); }
+  function edit(b: Banner) { setEditing(b); setTitle(b.title); setContent(b.content || ""); setImageUrl(b.image_url || ""); setDestinationUrl(b.destination_url || ""); setTheme((b.theme as any) || "gold"); setVisible(b.visible !== false); setDisplayOrder(Number(b.display_order || 0)); setPlacement(b.placement || "slider"); setStartsAt(toLocalInput(b.starts_at)); setEndsAt(toLocalInput(b.ends_at)); window.scrollTo({top:0,behavior:"smooth"}); }
 
   async function save(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null); setErr(null);
     try {
-      const body: any = { type: "banner", title, content, image_url: imageUrl || null, destination_url: destinationUrl || null, theme, visible, display_order: Number(displayOrder) || 0, starts_at: fromLocalInput(startsAt), ends_at: fromLocalInput(endsAt) };
+      const body: any = { type: "banner", title, content, image_url: imageUrl || null, destination_url: destinationUrl || null, theme, visible, placement, display_order: Number(displayOrder) || 0, starts_at: fromLocalInput(startsAt), ends_at: fromLocalInput(endsAt) };
       if (editing) body.id = editing.id;
       const res = await fetch("/api/admin-content", { method: editing ? "PATCH" : "POST", headers: await authHeader(), body: JSON.stringify(body) });
       const data = await res.json().catch(() => null);
@@ -100,7 +100,7 @@ export default function AdminPromotionsPage() {
                   <option value="dark">Dark</option>
                   <option value="vyapione">VyapiOne Brand</option>
                 </select></div>
-              <div><label className="label">Display order</label><input className="input" type="number" value={displayOrder} onChange={e=>setDisplayOrder(Number(e.target.value))} /></div>
+              <div><label className="label">Placement</label><select className="input" value={placement} onChange={e=>setPlacement(e.target.value as "hero"|"slider")}><option value="slider">Regular announcement design</option><option value="hero">Featured New Year-style slide</option></select></div><div><label className="label">Display order</label><input className="input" type="number" value={displayOrder} onChange={e=>setDisplayOrder(Number(e.target.value))} /></div>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label className="label">Starts at (optional)</label><input className="input" type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)} /></div>
@@ -128,7 +128,7 @@ export default function AdminPromotionsPage() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{b.title}</span>
-                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span>
+                        <span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.theme}</span><span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{b.placement === "hero" ? "Featured slide" : "Announcement slider"}</span>
                         {b.is_featured && <span className="badge bg-amber-900/40 text-amber-200">First slide</span>}
                         <span className={`badge ${b.visible ? "bg-emerald-900/40 text-emerald-200" : "bg-red-900/40 text-red-200"}`}>{b.visible ? "Visible" : "Hidden"}</span>
                       </div>

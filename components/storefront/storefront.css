@@ -477,3 +477,565 @@
   border-color: #514638;
 }
 
+
+
+/* Out-of-stock alternatives */
+.storefront-legacy .item-unavailable { opacity: 1; }
+.storefront-legacy .item-unavailable .item-name,
+.storefront-legacy .item-unavailable .item-desc { color: var(--muted); }
+.storefront-legacy .item-unavailable .item-name::after {
+  content: " — sold out";
+  font-family: "IBM Plex Mono", monospace;
+  font-size: .72rem;
+  color: var(--brick);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.storefront-legacy .stock-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0,0,0,.72);
+  backdrop-filter: blur(5px);
+}
+.storefront-legacy .stock-dialog {
+  position: relative;
+  width: min(100%, 480px);
+  max-height: min(88vh, 680px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--gradient-surface);
+  box-shadow: var(--shadow-lg);
+}
+.storefront-legacy .stock-dialog-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--surface-2);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+.storefront-legacy .stock-dialog-kicker {
+  margin: 0 0 8px;
+  color: var(--brick);
+  font: 700 .72rem "IBM Plex Mono", monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.storefront-legacy .stock-dialog h2 {
+  margin: 0;
+  padding-right: 24px;
+  color: var(--text);
+  font: 500 1.65rem/1.2 "Fraunces", serif;
+}
+.storefront-legacy .stock-dialog-copy,
+.storefront-legacy .stock-no-alternatives {
+  margin: 12px 0 20px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.storefront-legacy .stock-alternatives h3 {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: .9rem;
+}
+.storefront-legacy .stock-alternative {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.storefront-legacy .stock-alternative-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+.storefront-legacy .stock-alternative-details strong {
+  color: var(--accent);
+  font: 500 .85rem "IBM Plex Mono", monospace;
+}
+.storefront-legacy .stock-continue-btn {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: var(--surface-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.storefront-legacy .stock-continue-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 520px) {
+  .storefront-legacy .stock-dialog { padding: 24px 20px; }
+  .storefront-legacy .stock-dialog h2 { font-size: 1.45rem; }
+}
+/* Keep name, price and Add to Cart on one line on mobile. */
+@media (max-width: 700px) {
+  .storefront-legacy .item-content,
+  .storefront-legacy .item-details {
+    min-width: 0;
+    width: 100%;
+  }
+  .storefront-legacy .item-name-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px 10px;
+    width: 100%;
+  }
+  .storefront-legacy .item-name {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .storefront-legacy .item-leader { display: none; }
+  .storefront-legacy .item-price { margin: 0; }
+  .storefront-legacy .item-name-row .order-btn {
+    justify-self: end;
+    margin: 0;
+  }
+  .storefront-legacy .item-desc {
+    max-width: none;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 380px) {
+  .storefront-legacy .item-name-row { gap: 7px; }
+  .storefront-legacy .item-name { font-size: .94rem; }
+  .storefront-legacy .item-name-row .order-btn {
+    padding: 7px 10px;
+    font-size: .73rem;
+  }
+}
+
+
+
+/* Festive treatment for the existing admin-managed gold announcement banner.
+   Text, image, schedule, visibility and destination remain database-driven. */
+.storefront-legacy .banner-slide.gold {
+  border: 1px solid rgba(232,163,61,.42);
+  background:
+    radial-gradient(ellipse at 86% 18%,rgba(232,163,61,.17),transparent 34%),
+    radial-gradient(ellipse at 70% 100%,rgba(200,137,46,.10),transparent 38%),
+    linear-gradient(118deg,#29231b 0%,#211e19 58%,#30251a 100%);
+}
+.storefront-legacy .banner-slide.gold::before {
+  content: "✦";
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  right: 7%;
+  color: rgba(240,179,92,.82);
+  font-size: 22px;
+  text-shadow: 0 0 18px rgba(240,179,92,.42);
+  pointer-events: none;
+}
+.storefront-legacy .banner-slide.gold .ann-kicker {
+  color: var(--gold-strong,#f0b35c);
+  font-family: "IBM Plex Mono",monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.storefront-legacy .banner-slide.gold h2 {
+  color: var(--text);
+  font-family: "Fraunces",Georgia,serif;
+  letter-spacing: -.02em;
+}
+.storefront-legacy .banner-slide.gold .banner-slide-link {
+  color: var(--gold-strong,#f0b35c);
+}
+.storefront-legacy .banner-slide.gold::after {
+  background: linear-gradient(90deg,rgba(20,17,14,.94) 0%,rgba(20,17,14,.78) 48%,rgba(20,17,14,.12) 100%);
+}
+@media (max-width:600px) {
+  .storefront-legacy .banner-slide.gold::before { top: 12px; right: 6%; font-size: 18px; }
+}
+
+
+/* New Year 2027: editorial gold treatment for the featured admin-managed banner. */
+.storefront-legacy .banner-slide.gold.new-year {
+  min-height: 340px;
+  max-height: none;
+  border: 1px solid rgba(232,163,61,.5);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 88% 25%, rgba(232,163,61,.2), transparent 30%),
+    radial-gradient(ellipse at 54% 110%, rgba(232,163,61,.1), transparent 34%),
+    linear-gradient(115deg,#29231b 0%,#211e19 55%,#30251a 100%);
+}
+.storefront-legacy .banner-slide.gold.new-year::before {
+  content: "✦";
+  top: 56px;
+  right: 13%;
+  color: #f4c477;
+  font-size: 30px;
+  text-shadow: 0 0 22px rgba(240,179,92,.6);
+}
+.storefront-legacy .banner-slide.gold.new-year::after {
+  background:
+    radial-gradient(ellipse 260px 190px at 74% -6%, transparent 77%, rgba(232,163,61,.22) 78%, transparent 79%),
+    radial-gradient(ellipse 230px 170px at 48% 118%, transparent 77%, rgba(232,163,61,.2) 78%, transparent 79%),
+    linear-gradient(90deg,rgba(20,17,14,.16),rgba(20,17,14,.02));
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+  width: min(88%, 900px);
+  padding: 42px 48px;
+}
+.storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+  display: block;
+  margin-bottom: 26px;
+  color: #efb45f;
+  font-size: clamp(.78rem,1.5vw,1rem);
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.storefront-legacy .banner-slide.gold.new-year h2 {
+  max-width: 19ch;
+  font-size: clamp(2.25rem,5.2vw,4.15rem);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+  max-width: 42ch;
+  margin-top: 24px;
+  color: #b7aa98;
+  font-size: clamp(1.05rem,2.2vw,1.7rem);
+  line-height: 1.55;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+  margin-top: 28px;
+  color: #efb45f;
+  font-size: clamp(1rem,1.9vw,1.45rem);
+  font-weight: 750;
+}
+@media (max-width: 600px) {
+  .storefront-legacy .banner-slide.gold.new-year {
+    min-height: 300px;
+    border-radius: 20px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+    width: 100%;
+    padding: 30px 24px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+    margin-bottom: 20px;
+    font-size: .68rem;
+    letter-spacing: .12em;
+  }
+  .storefront-legacy .banner-slide.gold.new-year h2 {
+    max-width: 17ch;
+    font-size: clamp(2rem,9vw,2.7rem);
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+    margin-top: 18px;
+    font-size: 1rem;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+    margin-top: 22px;
+    font-size: 1rem;
+  }
+  .storefront-legacy .banner-slide.gold.new-year::before {
+    top: 20px;
+    right: 9%;
+    font-size: 22px;
+  }
+}
+
+
+/* New Year banner refinement: restore compact proportions and the 2027 watermark. */
+.storefront-legacy .banner-slide.gold.new-year {
+  min-height: 250px;
+  max-height: 290px;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+  width: min(86%, 820px);
+  padding: 30px 36px;
+}
+.storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+  margin-bottom: 17px;
+  font-size: clamp(.7rem,1.15vw,.86rem);
+  letter-spacing: .14em;
+}
+.storefront-legacy .banner-slide.gold.new-year h2 {
+  max-width: 20ch;
+  font-size: clamp(2rem,3.6vw,3rem);
+  line-height: 1.08;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+  max-width: 42ch;
+  margin-top: 16px;
+  font-size: clamp(.95rem,1.55vw,1.2rem);
+  line-height: 1.5;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+  margin-top: 18px;
+  font-size: clamp(.95rem,1.4vw,1.12rem);
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-year {
+  position: absolute;
+  z-index: 1;
+  right: 3%;
+  bottom: -5%;
+  color: rgba(232,163,61,.13);
+  font-family: "Fraunces",Georgia,serif;
+  font-size: clamp(5.5rem,12vw,9rem);
+  font-weight: 700;
+  line-height: .9;
+  letter-spacing: -.07em;
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-width: 600px) {
+  .storefront-legacy .banner-slide.gold.new-year {
+    min-height: 250px;
+    max-height: 290px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+    width: 100%;
+    padding: 26px 22px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+    margin-bottom: 16px;
+    font-size: .66rem;
+    letter-spacing: .11em;
+  }
+  .storefront-legacy .banner-slide.gold.new-year h2 {
+    max-width: 17ch;
+    font-size: clamp(1.8rem,7.2vw,2.35rem);
+    line-height: 1.08;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+    margin-top: 14px;
+    font-size: .9rem;
+    line-height: 1.45;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+    margin-top: 15px;
+    font-size: .9rem;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-year {
+    right: 4%;
+    bottom: -1%;
+    font-size: 5.8rem;
+  }
+}
+
+/* Admin-managed top feature banner. Kept separate from the regular announcement slider. */
+.storefront-legacy .hero-feature-wrap { padding: 20px 0 0; }
+.storefront-legacy .hero-feature-banner {
+  position: relative;
+  min-height: 220px;
+  aspect-ratio: 1.75 / 1;
+  max-height: 250px;
+  overflow: hidden;
+  border: 1px solid rgba(232,163,61,.48);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 82% 30%,rgba(232,163,61,.18),transparent 34%),
+    linear-gradient(115deg,#29231b 0%,#211e19 56%,#30251a 100%);
+}
+.storefront-legacy .hero-feature-copy { position: relative; z-index: 2; padding: 28px 28px; }
+.storefront-legacy .hero-feature-kicker {
+  margin: 0 0 16px;
+  color: #efb45f;
+  font: 700 .78rem "IBM Plex Mono",monospace;
+  letter-spacing: .15em;
+}
+.storefront-legacy .hero-feature-banner h2 {
+  max-width: 21ch;
+  margin: 0;
+  color: #f2ece2;
+  font: 500 clamp(1.65rem,3.5vw,2.5rem)/1.12 "Fraunces",Georgia,serif;
+  letter-spacing: -.025em;
+}
+.storefront-legacy .hero-feature-description {
+  max-width: 40ch;
+  margin: 15px 0 0;
+  color: #b7aa98;
+  font-size: clamp(.9rem,1.5vw,1.15rem);
+  line-height: 1.5;
+}
+.storefront-legacy .hero-feature-cta {
+  margin: 17px 0 0;
+  color: #efb45f;
+  font-size: clamp(.9rem,1.4vw,1.08rem);
+  font-weight: 750;
+}
+.storefront-legacy .hero-feature-year {
+  position: absolute;
+  right: 2%;
+  bottom: -6%;
+  z-index: 1;
+  color: rgba(232,163,61,.13);
+  font: 700 clamp(5rem,11vw,8rem)/.9 "Fraunces",Georgia,serif;
+  letter-spacing: -.07em;
+  pointer-events: none;
+}
+.storefront-legacy .hero-feature-banner::before,
+.storefront-legacy .hero-feature-banner::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgba(232,163,61,.16);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.storefront-legacy .hero-feature-banner::before { width: 270px; height: 270px; top: -205px; right: 9%; }
+.storefront-legacy .hero-feature-banner::after { width: 300px; height: 300px; bottom: -265px; left: 22%; }
+@media (max-width:600px) {
+  .storefront-legacy .hero-feature-wrap { padding-top: 14px; }
+  .storefront-legacy .hero-feature-banner { min-height: 220px; max-height: 230px; aspect-ratio: 1.75 / 1; border-radius: 18px; }
+  .storefront-legacy .hero-feature-copy { padding: 22px 20px; }
+  .storefront-legacy .hero-feature-kicker { margin-bottom: 14px; font-size: .66rem; letter-spacing: .11em; }
+  .storefront-legacy .hero-feature-banner h2 { max-width: 19ch; font-size: clamp(1.55rem,6.2vw,2rem); }
+  .storefront-legacy .hero-feature-description { margin-top: 13px; font-size: .85rem; }
+  .storefront-legacy .hero-feature-cta { margin-top: 14px; font-size: .86rem; }
+  .storefront-legacy .hero-feature-year { right: 3%; bottom: -2%; font-size: 5.4rem; }
+}
+
+
+/* Final reference match: preserve the inset card width and override generic hero text rules. */
+.storefront-legacy .hero .hero-feature-wrap {
+  width: 100%;
+  max-width: 1180px;
+  padding: 20px 20px 0;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+.storefront-legacy .hero .hero-feature-banner {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 1.74 / 1;
+}
+.storefront-legacy .hero .hero-feature-copy { padding: 28px 28px; }
+.storefront-legacy .hero .hero-feature-kicker {
+  color: #efb45f;
+  font-size: .78rem;
+  margin: 0 0 16px;
+}
+.storefront-legacy .hero .hero-feature-banner h2 {
+  color: #f2ece2;
+  max-width: 19ch;
+  font-size: clamp(1.8rem,4.5vw,2.45rem);
+  line-height: 1.12;
+  margin: 0;
+}
+.storefront-legacy .hero .hero-feature-description {
+  color: #b7aa98;
+  font-size: clamp(.95rem,2vw,1.15rem);
+  line-height: 1.5;
+  margin: 15px 0 0;
+}
+.storefront-legacy .hero .hero-feature-cta {
+  color: #efb45f;
+  font-size: clamp(.95rem,1.8vw,1.08rem);
+  font-weight: 750;
+  margin: 17px 0 0;
+}
+.storefront-legacy .hero .hero-feature-year {
+  right: 2.5%;
+  bottom: -5%;
+  color: rgba(232,163,61,.13);
+  font-size: clamp(5rem,10vw,7.2rem);
+  line-height: .9;
+}
+@media (max-width: 600px) {
+  .storefront-legacy .hero .hero-feature-wrap { padding: 14px 16px 0; }
+  .storefront-legacy .hero .hero-feature-copy { padding: 22px 20px; }
+  .storefront-legacy .hero .hero-feature-kicker {
+    color: #efb45f;
+    font-size: .66rem;
+    letter-spacing: .11em;
+    margin-bottom: 14px;
+  }
+  .storefront-legacy .hero .hero-feature-banner h2 {
+    font-size: clamp(1.55rem,6.2vw,2rem);
+    line-height: 1.12;
+  }
+  .storefront-legacy .hero .hero-feature-description { font-size: .85rem; margin-top: 13px; }
+  .storefront-legacy .hero .hero-feature-cta { color: #efb45f; font-size: .86rem; margin-top: 14px; }
+  .storefront-legacy .hero .hero-feature-year { right: 3%; bottom: -2%; font-size: 5.4rem; }
+}
+
+
+/* Restore the original announcement-slider geometry for every slide, including New Year. */
+.storefront-legacy .banner-slide.gold.new-year {
+  min-height: 190px;
+  max-height: 330px;
+  height: auto;
+  aspect-ratio: auto;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+  width: min(78%, 620px);
+  padding: 24px 26px;
+}
+.storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+  margin: 0 0 10px;
+  font-size: .72rem;
+}
+.storefront-legacy .banner-slide.gold.new-year h2 {
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  line-height: 1.15;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+  margin-top: 9px;
+  font-size: .96rem;
+  line-height: 1.5;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+  margin-top: 12px;
+  font-size: .96rem;
+}
+@media (max-width: 600px) {
+  .storefront-legacy .banner-slide.gold.new-year {
+    min-height: 174px;
+    max-height: 245px;
+    height: auto;
+    aspect-ratio: auto;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+    width: 88%;
+    padding: 20px 18px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+    margin: 0 0 8px;
+    font-size: .72rem;
+  }
+  .storefront-legacy .banner-slide.gold.new-year h2 {
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    line-height: 1.15;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+    margin-top: 9px;
+    font-size: .88rem;
+    line-height: 1.5;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+    margin-top: 12px;
+    font-size: .88rem;
+  }
+}

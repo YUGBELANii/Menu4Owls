@@ -166,7 +166,7 @@ export async function GET(req: Request) {
       const db = getAnonServerSupabase();
       const now = Date.now();
       const { data, error } = await db.from("banners")
-        .select("id,title,content,image_url,destination_url,theme,display_order,created_at,starts_at,ends_at,is_featured")
+        .select("id,title,content,image_url,destination_url,theme,display_order,created_at,starts_at,ends_at,is_featured,placement")
         .eq("visible", true)
         .order("is_featured", { ascending: false })
         .order("created_at", { ascending: false });
@@ -386,7 +386,8 @@ async function handleMutate(req: Request) {
     if ((body.starts_at && !Number.isFinite(startsAt?.getTime())) || (body.ends_at && !Number.isFinite(endsAt?.getTime())) || (startsAt && endsAt && endsAt <= startsAt)) {
       return NextResponse.json({ error: "Banner schedule dates are invalid. End must be after start." }, { status: 400 });
     }
-    const patch: any = { title, content, image_url: body.image_url || null, destination_url: destinationUrl, theme, starts_at: startsAt?.toISOString() || null, ends_at: endsAt?.toISOString() || null, display_order: Math.max(-10000, Math.min(10000, Number(body.display_order) || 0)), visible: body.visible !== false, updated_at: new Date().toISOString() };
+    const placement = body.placement === "hero" ? "hero" : "slider";
+    const patch: any = { title, content, image_url: body.image_url || null, destination_url: destinationUrl, theme, placement, starts_at: startsAt?.toISOString() || null, ends_at: endsAt?.toISOString() || null, display_order: Math.max(-10000, Math.min(10000, Number(body.display_order) || 0)), visible: body.visible !== false, updated_at: new Date().toISOString() };
     const query = req.method === "POST" ? db.from("banners").insert(patch) : db.from("banners").update(patch).eq("id", body.id);
     const { data, error } = await query.select().single();
     if (error) throw error;

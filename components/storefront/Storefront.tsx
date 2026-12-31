@@ -11,6 +11,7 @@ import { cartCount } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
 import { getTodaysDropProducts, TODAYS_DROP_WINDOW_MS } from "@/lib/product-drop";
+import { matchesMenuSearch } from "@/lib/menu-search";
 
 const fallbackStatus: StoreStatus = { is_open: false, is_late: false, message: "Checking store status…" };
 
@@ -31,6 +32,7 @@ export default function Storefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const sliderBanners = banners;
   const [activeBanner, setActiveBanner] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const [status, setStatus] = useState<StoreStatus>(fallbackStatus);
@@ -43,6 +45,7 @@ export default function Storefront() {
   const [comboData, setComboData] = useState<{ collections: any[]; combos: any[] }>({ collections: [], combos: [] });
   const [visitorCollectionId, setVisitorCollectionId] = useState<string | null>(null);
   const [dropNow, setDropNow] = useState(() => Date.now());
+  const [unavailableProduct, setUnavailableProduct] = useState<Product | null>(null);
 
   async function loadStatus() {
     try {
@@ -110,10 +113,10 @@ export default function Storefront() {
 
   useEffect(() => { setActiveBanner(0); }, [banners]);
   useEffect(() => {
-    if (banners.length < 2) return;
-    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % banners.length), 6000);
+    if (sliderBanners.length < 2) return;
+    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % sliderBanners.length), 6000);
     return () => window.clearInterval(timer);
-  }, [banners.length]);
+  }, [sliderBanners.length]);
 
   useEffect(() => {
     const nextExpiry = products.reduce<number | null>((nearest, product) => {
@@ -185,10 +188,9 @@ export default function Storefront() {
   }, [categories, products]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return products.filter(p => {
-      const matchesQ = !q || p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q);
-      const matchesC = activeCategory === "all" || (p.category || "") === activeCategory;
+    return products.filter((product) => {
+      const matchesQ = matchesMenuSearch(product, query);
+      const matchesC = activeCategory === "all" || (product.category || "") === activeCategory;
       return matchesQ && matchesC;
     });
   }, [products, query, activeCategory]);
@@ -211,10 +213,20 @@ export default function Storefront() {
   }, [filtered, categoryNames]);
 
   const addToCart = useCallback((p: Product) => {
-    if (p.available === false) return;
+    if (p.available === false) {
+      setUnavailableProduct(p);
+      return;
+    }
     // IMPORTANT: add only. Do NOT open cart, do NOT navigate.
     addItem({ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url }, 1);
   }, [addItem]);
+
+  const unavailableAlternatives = useMemo(() => {
+    if (!unavailableProduct) return [];
+    const available = products.filter((product) => product.available !== false && product.id !== unavailableProduct.id);
+    const sameCategory = available.filter((product) => product.category === unavailableProduct.category);
+    return (sameCategory.length ? sameCategory : available).slice(0, 3);
+  }, [products, unavailableProduct]);
 
   function scrollToCategory(name: string) {
     setActiveCategory(name);
@@ -229,7 +241,7 @@ export default function Storefront() {
       <SiteHeader cartCount={count} />
 
       <header className="hero">
-        {banners.length > 0 && (
+        {sliderBanners.length > 0 && (
           <div className="container announcement-wrap" aria-label="Store announcements">
             <div className="banner-slider">
               <div
@@ -238,31 +250,32 @@ export default function Storefront() {
                 onTouchEnd={(event) => {
                   if (touchStartX.current === null) return;
                   const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
-                  if (Math.abs(delta) > 45) setActiveBanner(current => (current + (delta < 0 ? 1 : -1) + banners.length) % banners.length);
+                  if (Math.abs(delta) > 45) setActiveBanner(current => (current + (delta < 0 ? 1 : -1) + sliderBanners.length) % sliderBanners.length);
                   touchStartX.current = null;
                 }}
               >
                 <div className="banner-slider-track" style={{ transform: `translateX(-${activeBanner * 100}%)` }}>
-                  {banners.map((b, index) => (
-                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : ""}`} aria-hidden={index !== activeBanner}>
+                  {sliderBanners.map((b, index) => (
+                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : "gold"} ${b.placement === "hero" && b.theme === "gold" ? "new-year" : ""}`} aria-hidden={index !== activeBanner}>
                       {b.image_url && (
                         <img className="banner-slide-image" src={safeImageUrl(b.image_url)} alt={b.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                       )}
+                      {b.placement === "hero" && b.theme === "gold" && <span className="banner-new-year-year" aria-hidden="true">2027</span>}
                       <div className="banner-slide-copy">
-                        <p className="ann-kicker">Announcement <span>{String(index + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span></p>
+                        <p className="ann-kicker">{b.placement === "hero" && b.theme === "gold" ? "OWL’Z CORNER · NEW YEAR 2027" : "Announcement"} {!(b.placement === "hero" && b.theme === "gold") && <span>{String(index + 1).padStart(2, "0")} / {String(sliderBanners.length).padStart(2, "0")}</span>}</p>
                         <h2>{b.title}</h2>
-                        {b.content && <p>{b.content}</p>}
+                        {b.content && (b.placement === "hero" && b.theme === "gold" ? <><p className="banner-new-year-copy">{b.content.split("\n")[0]}</p>{b.content.split("\n").slice(1).join(" ").trim() && <p className="banner-new-year-cta">{b.content.split("\n").slice(1).join(" ").trim()}</p>}</> : <p>{b.content}</p>)}
                         {b.destination_url && <a className="banner-slide-link" href={b.destination_url} target="_blank" rel="noopener noreferrer">Visit store / Get directions ↗</a>}
                       </div>
                     </section>
                   ))}
                 </div>
               </div>
-              {banners.length > 1 && (
+              {sliderBanners.length > 1 && (
                 <div className="banner-slider-controls">
-                  <button type="button" aria-label="Previous banner" onClick={() => setActiveBanner(current => (current - 1 + banners.length) % banners.length)}>←</button>
+                  <button type="button" aria-label="Previous banner" onClick={() => setActiveBanner(current => (current - 1 + sliderBanners.length) % sliderBanners.length)}>←</button>
                   <div className="banner-slider-dots">
-                    {banners.map((banner, index) => <button key={banner.id} type="button" aria-label={`Show banner ${index + 1}: ${banner.title}`} aria-current={index === activeBanner ? "true" : undefined} className={index === activeBanner ? "active" : ""} onClick={() => setActiveBanner(index)} />)}
+                    {sliderBanners.map((banner, index) => <button key={banner.id} type="button" aria-label={`Show banner ${index + 1}: ${banner.title}`} aria-current={index === activeBanner ? "true" : undefined} className={index === activeBanner ? "active" : ""} onClick={() => setActiveBanner(index)} />)}
                   </div>
                   <button type="button" aria-label="Next banner" onClick={() => setActiveBanner(current => (current + 1) % banners.length)}>→</button>
                 </div>
@@ -271,7 +284,7 @@ export default function Storefront() {
           </div>
         )}
 
-        <div className="container" style={{ paddingTop: banners.length > 0 ? 12 : 0 }}>
+        <div className="container" style={{ paddingTop: sliderBanners.length > 0 ? 12 : 0 }}>
           <p className="eyebrow">Today&apos;s Menu</p>
           <h1>What we&apos;re serving</h1>
           <p>Everything below is made fresh, updated straight from our kitchen list — nothing here is stale.</p>
@@ -292,7 +305,7 @@ export default function Storefront() {
               <input
                 type="search"
                 id="menuSearch"
-                placeholder="Search coffee, maggi, fries…"
+                placeholder="Search pizza, 🍕, burger, 🧀…"
                 aria-label="Search the menu"
                 aria-controls="menu-root"
                 autoComplete="off"
@@ -321,7 +334,7 @@ export default function Storefront() {
               <section className="category-block todays-drop-section" aria-labelledby="todays-drop-title">
                 <h2 id="todays-drop-title" className="category-title">Today&apos;s Drop</h2>
                 <p className="todays-drop-note">Fresh additions · Featured for 48 hours</p>
-                {todaysDrop.map(product => <ProductRow key={`drop-${product.id}`} product={product} onAdd={addToCart} />)}
+                {todaysDrop.map(product => <ProductRow key={`drop-${product.id}`} product={product} onAdd={addToCart} onUnavailable={setUnavailableProduct} />)}
               </section>
             )}
 
@@ -367,7 +380,7 @@ export default function Storefront() {
                     description: `#${index + 1} this week · ${Number(item.total_quantity || 0).toLocaleString()} ordered`,
                     available: menuProduct?.available !== false,
                   };
-                  return <ProductRow key={`lb-${item.product_id}-${index}`} product={p} onAdd={addToCart} />;
+                  return <ProductRow key={`lb-${item.product_id}-${index}`} product={p} onAdd={addToCart} onUnavailable={setUnavailableProduct} />;
                 })}
               </section>
             )}
@@ -375,12 +388,40 @@ export default function Storefront() {
             {!loading && !error && groups.map(([category, items]) => (
               <section className="category-block" id={categoryId(category)} key={category}>
                 <h2 className="category-title">{category}</h2>
-                {items.map((p) => <ProductRow key={p.id} product={p} onAdd={addToCart} />)}
+                {items.map((p) => <ProductRow key={p.id} product={p} onAdd={addToCart} onUnavailable={setUnavailableProduct} />)}
               </section>
             ))}
           </div>
         </div>
       </main>
+
+      {unavailableProduct && (
+        <div className="stock-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setUnavailableProduct(null); }}>
+          <section className="stock-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-dialog-title">
+            <button type="button" className="stock-dialog-close" aria-label="Close" onClick={() => setUnavailableProduct(null)}>×</button>
+            <p className="stock-dialog-kicker">Kitchen update</p>
+            <h2 id="stock-dialog-title">Sorry, {unavailableProduct.name} is unavailable</h2>
+            <p className="stock-dialog-copy">That item can’t be added right now. Here are a few things you can order instead.</p>
+            {unavailableAlternatives.length > 0 ? (
+              <div className="stock-alternatives">
+                <h3>{unavailableAlternatives.some((item) => item.category === unavailableProduct.category) ? "You might also like" : "Available alternatives"}</h3>
+                {unavailableAlternatives.map((product) => (
+                  <div className="stock-alternative" key={product.id}>
+                    <div className="stock-alternative-details">
+                      <span>{product.name}</span>
+                      <strong>₹{Number(product.price).toFixed(0)}</strong>
+                    </div>
+                    <button type="button" className="order-btn" onClick={() => { addToCart(product); setUnavailableProduct(null); }}>Add</button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="stock-no-alternatives">No other items are available at the moment.</p>
+            )}
+            <button type="button" className="stock-continue-btn" onClick={() => setUnavailableProduct(null)}>Continue browsing</button>
+          </section>
+        </div>
+      )}
 
       <footer style={{ borderTop: "1px solid var(--border)", padding: "28px 0 90px" }}>
         <div className="container" style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap", color: "var(--muted)", fontSize: "0.9rem" }}>
@@ -404,7 +445,7 @@ export default function Storefront() {
   );
 }
 
-const ProductRow = memo(function ProductRow({ product, onAdd }: { product: Product; onAdd: (p: Product) => void }) {
+const ProductRow = memo(function ProductRow({ product, onAdd, onUnavailable }: { product: Product; onAdd: (p: Product) => void; onUnavailable: (p: Product) => void }) {
   const imageUrl = PRODUCT_IMAGES_ENABLED && typeof product.image_url === "string" && product.image_url.trim() ? safeImageUrl(product.image_url) : "";
   const canOrder = product.available !== false;
   const price = Number(product.price);
@@ -422,16 +463,14 @@ const ProductRow = memo(function ProductRow({ product, onAdd }: { product: Produ
             <span className="item-name">{product.name || "Menu item"}</span>
             <span className="item-leader"></span>
             <span className="item-price">₹{Number.isFinite(price) ? price.toFixed(0) : "—"}</span>
-            {canOrder && (
-              <button
-                type="button"
-                className="order-btn"
-                aria-label={`Add ${product.name || "menu item"} to cart`}
-                onClick={(e) => { e.stopPropagation(); onAdd(product); }}
-              >
-                Add to Cart
-              </button>
-            )}
+            <button
+              type="button"
+              className="order-btn"
+              aria-label={`Add ${product.name || "menu item"} to cart`}
+              onClick={(e) => { e.stopPropagation(); canOrder ? onAdd(product) : onUnavailable(product); }}
+            >
+              Add to Cart
+            </button>
           </div>
           {product.description ? <p className="item-desc">{product.description}</p> : null}
         </div>
