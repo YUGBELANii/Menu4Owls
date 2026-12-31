@@ -239,20 +239,6 @@ export default function Storefront() {
     <div className="storefront-legacy">
       <SiteHeader cartCount={count} />
 
-      <section className="new-year-banner" aria-label="New Year celebration">
-        <div className="new-year-banner-glow" aria-hidden="true" />
-        <div className="new-year-banner-copy">
-          <span className="new-year-eyebrow">OWL’Z CORNER · NEW YEAR 2027</span>
-          <h2>New year. Same late-night cravings.</h2>
-          <p>Here’s to fresh beginnings, good food and nights worth remembering.</p>
-          <span className="new-year-signoff">Celebrate the night with us <span aria-hidden="true">✦</span></span>
-        </div>
-        <div className="new-year-year" aria-hidden="true">2027</div>
-        <span className="new-year-spark new-year-spark-one" aria-hidden="true">✦</span>
-        <span className="new-year-spark new-year-spark-two" aria-hidden="true">✧</span>
-        <span className="new-year-spark new-year-spark-three" aria-hidden="true">✦</span>
-      </section>
-
       <header className="hero">
         {banners.length > 0 && (
           <div className="container announcement-wrap" aria-label="Store announcements">
@@ -269,7 +255,7 @@ export default function Storefront() {
               >
                 <div className="banner-slider-track" style={{ transform: `translateX(-${activeBanner * 100}%)` }}>
                   {banners.map((b, index) => (
-                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : ""}`} aria-hidden={index !== activeBanner}>
+                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : "gold"}`} aria-hidden={index !== activeBanner}>
                       {b.image_url && (
                         <img className="banner-slide-image" src={safeImageUrl(b.image_url)} alt={b.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                       )}
