@@ -762,3 +762,82 @@
     font-size: 22px;
   }
 }
+
+
+/* New Year banner refinement: restore compact proportions and the 2027 watermark. */
+.storefront-legacy .banner-slide.gold.new-year {
+  min-height: 250px;
+  max-height: 290px;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+  width: min(86%, 820px);
+  padding: 30px 36px;
+}
+.storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+  margin-bottom: 17px;
+  font-size: clamp(.7rem,1.15vw,.86rem);
+  letter-spacing: .14em;
+}
+.storefront-legacy .banner-slide.gold.new-year h2 {
+  max-width: 20ch;
+  font-size: clamp(2rem,3.6vw,3rem);
+  line-height: 1.08;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+  max-width: 42ch;
+  margin-top: 16px;
+  font-size: clamp(.95rem,1.55vw,1.2rem);
+  line-height: 1.5;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+  margin-top: 18px;
+  font-size: clamp(.95rem,1.4vw,1.12rem);
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-year {
+  position: absolute;
+  z-index: 1;
+  right: 3%;
+  bottom: -5%;
+  color: rgba(232,163,61,.13);
+  font-family: "Fraunces",Georgia,serif;
+  font-size: clamp(5.5rem,12vw,9rem);
+  font-weight: 700;
+  line-height: .9;
+  letter-spacing: -.07em;
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-width: 600px) {
+  .storefront-legacy .banner-slide.gold.new-year {
+    min-height: 250px;
+    max-height: 290px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+    width: 100%;
+    padding: 26px 22px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+    margin-bottom: 16px;
+    font-size: .66rem;
+    letter-spacing: .11em;
+  }
+  .storefront-legacy .banner-slide.gold.new-year h2 {
+    max-width: 17ch;
+    font-size: clamp(1.8rem,7.2vw,2.35rem);
+    line-height: 1.08;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+    margin-top: 14px;
+    font-size: .9rem;
+    line-height: 1.45;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+    margin-top: 15px;
+    font-size: .9rem;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-year {
+    right: 4%;
+    bottom: -1%;
+    font-size: 5.8rem;
+  }
+}
