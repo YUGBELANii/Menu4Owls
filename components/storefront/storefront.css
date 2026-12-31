@@ -913,3 +913,70 @@
   .storefront-legacy .hero-feature-cta { margin-top: 14px; font-size: .86rem; }
   .storefront-legacy .hero-feature-year { right: 3%; bottom: -2%; font-size: 5.4rem; }
 }
+
+
+/* Final reference match: preserve the inset card width and override generic hero text rules. */
+.storefront-legacy .hero .hero-feature-wrap {
+  width: 100%;
+  max-width: 1180px;
+  padding: 20px 20px 0;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+.storefront-legacy .hero .hero-feature-banner {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 1.74 / 1;
+}
+.storefront-legacy .hero .hero-feature-copy { padding: 28px 28px; }
+.storefront-legacy .hero .hero-feature-kicker {
+  color: #efb45f;
+  font-size: .78rem;
+  margin: 0 0 16px;
+}
+.storefront-legacy .hero .hero-feature-banner h2 {
+  color: #f2ece2;
+  max-width: 19ch;
+  font-size: clamp(1.8rem,4.5vw,2.45rem);
+  line-height: 1.12;
+  margin: 0;
+}
+.storefront-legacy .hero .hero-feature-description {
+  color: #b7aa98;
+  font-size: clamp(.95rem,2vw,1.15rem);
+  line-height: 1.5;
+  margin: 15px 0 0;
+}
+.storefront-legacy .hero .hero-feature-cta {
+  color: #efb45f;
+  font-size: clamp(.95rem,1.8vw,1.08rem);
+  font-weight: 750;
+  margin: 17px 0 0;
+}
+.storefront-legacy .hero .hero-feature-year {
+  right: 2.5%;
+  bottom: -5%;
+  color: rgba(232,163,61,.13);
+  font-size: clamp(5rem,10vw,7.2rem);
+  line-height: .9;
+}
+@media (max-width: 600px) {
+  .storefront-legacy .hero .hero-feature-wrap { padding: 14px 16px 0; }
+  .storefront-legacy .hero .hero-feature-copy { padding: 22px 20px; }
+  .storefront-legacy .hero .hero-feature-kicker {
+    color: #efb45f;
+    font-size: .66rem;
+    letter-spacing: .11em;
+    margin-bottom: 14px;
+  }
+  .storefront-legacy .hero .hero-feature-banner h2 {
+    font-size: clamp(1.55rem,6.2vw,2rem);
+    line-height: 1.12;
+  }
+  .storefront-legacy .hero .hero-feature-description { font-size: .85rem; margin-top: 13px; }
+  .storefront-legacy .hero .hero-feature-cta { color: #efb45f; font-size: .86rem; margin-top: 14px; }
+  .storefront-legacy .hero .hero-feature-year { right: 3%; bottom: -2%; font-size: 5.4rem; }
+}
