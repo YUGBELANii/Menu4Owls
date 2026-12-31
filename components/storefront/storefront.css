@@ -672,3 +672,93 @@
 @media (max-width:600px) {
   .storefront-legacy .banner-slide.gold::before { top: 12px; right: 6%; font-size: 18px; }
 }
+
+
+/* New Year 2027: editorial gold treatment for the featured admin-managed banner. */
+.storefront-legacy .banner-slide.gold.new-year {
+  min-height: 340px;
+  max-height: none;
+  border: 1px solid rgba(232,163,61,.5);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 88% 25%, rgba(232,163,61,.2), transparent 30%),
+    radial-gradient(ellipse at 54% 110%, rgba(232,163,61,.1), transparent 34%),
+    linear-gradient(115deg,#29231b 0%,#211e19 55%,#30251a 100%);
+}
+.storefront-legacy .banner-slide.gold.new-year::before {
+  content: "✦";
+  top: 56px;
+  right: 13%;
+  color: #f4c477;
+  font-size: 30px;
+  text-shadow: 0 0 22px rgba(240,179,92,.6);
+}
+.storefront-legacy .banner-slide.gold.new-year::after {
+  background:
+    radial-gradient(ellipse 260px 190px at 74% -6%, transparent 77%, rgba(232,163,61,.22) 78%, transparent 79%),
+    radial-gradient(ellipse 230px 170px at 48% 118%, transparent 77%, rgba(232,163,61,.2) 78%, transparent 79%),
+    linear-gradient(90deg,rgba(20,17,14,.16),rgba(20,17,14,.02));
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+  width: min(88%, 900px);
+  padding: 42px 48px;
+}
+.storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+  display: block;
+  margin-bottom: 26px;
+  color: #efb45f;
+  font-size: clamp(.78rem,1.5vw,1rem);
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.storefront-legacy .banner-slide.gold.new-year h2 {
+  max-width: 19ch;
+  font-size: clamp(2.25rem,5.2vw,4.15rem);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+  max-width: 42ch;
+  margin-top: 24px;
+  color: #b7aa98;
+  font-size: clamp(1.05rem,2.2vw,1.7rem);
+  line-height: 1.55;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+  margin-top: 28px;
+  color: #efb45f;
+  font-size: clamp(1rem,1.9vw,1.45rem);
+  font-weight: 750;
+}
+@media (max-width: 600px) {
+  .storefront-legacy .banner-slide.gold.new-year {
+    min-height: 300px;
+    border-radius: 20px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+    width: 100%;
+    padding: 30px 24px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+    margin-bottom: 20px;
+    font-size: .68rem;
+    letter-spacing: .12em;
+  }
+  .storefront-legacy .banner-slide.gold.new-year h2 {
+    max-width: 17ch;
+    font-size: clamp(2rem,9vw,2.7rem);
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+    margin-top: 18px;
+    font-size: 1rem;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+    margin-top: 22px;
+    font-size: 1rem;
+  }
+  .storefront-legacy .banner-slide.gold.new-year::before {
+    top: 20px;
+    right: 9%;
+    font-size: 22px;
+  }
+}
