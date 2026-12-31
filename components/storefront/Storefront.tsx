@@ -255,14 +255,14 @@ export default function Storefront() {
               >
                 <div className="banner-slider-track" style={{ transform: `translateX(-${activeBanner * 100}%)` }}>
                   {banners.map((b, index) => (
-                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : "gold"}`} aria-hidden={index !== activeBanner}>
+                    <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : "gold"} ${b.is_featured && b.theme === "gold" ? "new-year" : ""}`} aria-hidden={index !== activeBanner}>
                       {b.image_url && (
                         <img className="banner-slide-image" src={safeImageUrl(b.image_url)} alt={b.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                       )}
                       <div className="banner-slide-copy">
-                        <p className="ann-kicker">Announcement <span>{String(index + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span></p>
+                        <p className="ann-kicker">{b.is_featured && b.theme === "gold" ? "OWL’Z CORNER · NEW YEAR 2027" : "Announcement"} {!b.is_featured && <span>{String(index + 1).padStart(2, "0")} / {String(banners.length).padStart(2, "0")}</span>}</p>
                         <h2>{b.title}</h2>
-                        {b.content && <p>{b.content}</p>}
+                        {b.content && (b.is_featured && b.theme === "gold" ? <><p className="banner-new-year-copy">{b.content.split("\n")[0]}</p>{b.content.split("\n").slice(1).join(" ").trim() && <p className="banner-new-year-cta">{b.content.split("\n").slice(1).join(" ").trim()}</p>}</> : <p>{b.content}</p>)}
                         {b.destination_url && <a className="banner-slide-link" href={b.destination_url} target="_blank" rel="noopener noreferrer">Visit store / Get directions ↗</a>}
                       </div>
                     </section>
