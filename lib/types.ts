@@ -39,6 +39,7 @@ export type Banner = {
   image_url: string | null;
   destination_url: string | null;
   is_featured: boolean;
+  placement: "hero" | "slider";
   theme: "gold" | "blood" | "dark" | "vyapione";
   display_order: number;
   visible: boolean;
