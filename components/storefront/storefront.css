@@ -631,120 +631,44 @@
 }
 
 
-/* Temporary New Year 2027 celebration — preserve Owl'z dark/amber identity. */
-.storefront-legacy .new-year-banner {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  width: min(calc(100% - 32px), 1180px);
-  min-height: 190px;
-  margin: 18px auto 0;
-  padding: 28px clamp(20px, 4vw, 46px);
-  overflow: hidden;
+
+/* Festive treatment for the existing admin-managed gold announcement banner.
+   Text, image, schedule, visibility and destination remain database-driven. */
+.storefront-legacy .banner-slide.gold {
   border: 1px solid rgba(232,163,61,.42);
-  border-radius: 18px;
   background:
-    radial-gradient(ellipse at 86% 18%, rgba(232,163,61,.17), transparent 34%),
-    radial-gradient(ellipse at 70% 100%, rgba(200,137,46,.10), transparent 38%),
-    linear-gradient(118deg, #29231b 0%, #211e19 58%, #30251a 100%);
-  box-shadow: inset 0 1px 0 rgba(255,235,198,.05), 0 12px 34px rgba(0,0,0,.18);
+    radial-gradient(ellipse at 86% 18%,rgba(232,163,61,.17),transparent 34%),
+    radial-gradient(ellipse at 70% 100%,rgba(200,137,46,.10),transparent 38%),
+    linear-gradient(118deg,#29231b 0%,#211e19 58%,#30251a 100%);
 }
-.storefront-legacy .new-year-banner::before,
-.storefront-legacy .new-year-banner::after {
-  content: "";
+.storefront-legacy .banner-slide.gold::before {
+  content: "✦";
   position: absolute;
-  z-index: -1;
-  width: 150px;
-  height: 150px;
-  border: 1px solid rgba(240,179,92,.17);
-  border-radius: 50%;
-  pointer-events: none;
-}
-.storefront-legacy .new-year-banner::before { right: 8%; top: -105px; box-shadow: 0 0 0 13px rgba(240,179,92,.025),0 0 0 27px rgba(240,179,92,.02); }
-.storefront-legacy .new-year-banner::after { right: 24%; bottom: -132px; width: 190px; height: 190px; }
-.storefront-legacy .new-year-banner-glow {
-  position: absolute;
-  z-index: -1;
-  right: 13%;
-  top: 20%;
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  background: radial-gradient(circle,rgba(240,179,92,.14),transparent 68%);
-  filter: blur(3px);
-}
-.storefront-legacy .new-year-banner-copy { position: relative; z-index: 1; max-width: 650px; }
-.storefront-legacy .new-year-eyebrow {
-  display: block;
-  margin-bottom: 10px;
-  color: var(--gold-strong, #f0b35c);
-  font: 700 .68rem "IBM Plex Mono",monospace;
-  letter-spacing: .16em;
-}
-.storefront-legacy .new-year-banner h2 {
-  margin: 0;
-  color: var(--text);
-  font: 500 clamp(1.55rem,3.6vw,2.35rem)/1.12 "Fraunces",Georgia,serif;
-  letter-spacing: -.025em;
-}
-.storefront-legacy .new-year-banner p {
-  max-width: 520px;
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: .92rem;
-  line-height: 1.55;
-}
-.storefront-legacy .new-year-signoff {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 15px;
-  color: var(--gold-strong, #f0b35c);
-  font-size: .78rem;
-  font-weight: 650;
-}
-.storefront-legacy .new-year-signoff span { font-size: 1rem; }
-.storefront-legacy .new-year-year {
-  position: relative;
   z-index: 1;
-  flex: 0 0 auto;
-  color: transparent;
-  background: linear-gradient(145deg,#f7d28e 8%,#e8a33d 52%,#9c6425 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  font: 600 clamp(3.4rem,9vw,7.2rem)/.9 "Fraunces",Georgia,serif;
-  letter-spacing: -.075em;
-  text-shadow: 0 10px 32px rgba(232,163,61,.08);
-}
-.storefront-legacy .new-year-spark {
-  position: absolute;
-  color: rgba(240,179,92,.78);
-  text-shadow: 0 0 18px rgba(240,179,92,.4);
+  top: 20px;
+  right: 7%;
+  color: rgba(240,179,92,.82);
+  font-size: 22px;
+  text-shadow: 0 0 18px rgba(240,179,92,.42);
   pointer-events: none;
 }
-.storefront-legacy .new-year-spark-one { top: 22px; right: 25%; font-size: 19px; }
-.storefront-legacy .new-year-spark-two { top: 64%; right: 8%; font-size: 25px; }
-.storefront-legacy .new-year-spark-three { bottom: 18px; left: 49%; font-size: 12px; }
-@media (max-width: 620px) {
-  .storefront-legacy .new-year-banner {
-    width: calc(100% - 28px);
-    min-height: 168px;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 22px 18px;
-    border-radius: 15px;
-  }
-  .storefront-legacy .new-year-banner-copy { max-width: 100%; }
-  .storefront-legacy .new-year-eyebrow { font-size: .58rem; letter-spacing: .12em; }
-  .storefront-legacy .new-year-banner h2 { max-width: 290px; font-size: clamp(1.45rem,6vw,1.9rem); }
-  .storefront-legacy .new-year-banner p { max-width: 290px; font-size: .82rem; }
-  .storefront-legacy .new-year-year { position: absolute; right: 12px; bottom: 10px; font-size: 3.1rem; opacity: .15; }
-  .storefront-legacy .new-year-spark-one { right: 13%; top: 14px; }
-  .storefront-legacy .new-year-spark-two { right: 7%; top: 48%; }
+.storefront-legacy .banner-slide.gold .ann-kicker {
+  color: var(--gold-strong,#f0b35c);
+  font-family: "IBM Plex Mono",monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }
-@media (prefers-reduced-motion: reduce) {
-  .storefront-legacy .new-year-banner * { animation: none !important; transition: none !important; }
+.storefront-legacy .banner-slide.gold h2 {
+  color: var(--text);
+  font-family: "Fraunces",Georgia,serif;
+  letter-spacing: -.02em;
+}
+.storefront-legacy .banner-slide.gold .banner-slide-link {
+  color: var(--gold-strong,#f0b35c);
+}
+.storefront-legacy .banner-slide.gold::after {
+  background: linear-gradient(90deg,rgba(20,17,14,.94) 0%,rgba(20,17,14,.78) 48%,rgba(20,17,14,.12) 100%);
+}
+@media (max-width:600px) {
+  .storefront-legacy .banner-slide.gold::before { top: 12px; right: 6%; font-size: 18px; }
 }
