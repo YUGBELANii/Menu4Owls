@@ -980,3 +980,62 @@
   .storefront-legacy .hero .hero-feature-cta { color: #efb45f; font-size: .86rem; margin-top: 14px; }
   .storefront-legacy .hero .hero-feature-year { right: 3%; bottom: -2%; font-size: 5.4rem; }
 }
+
+
+/* Restore the original announcement-slider geometry for every slide, including New Year. */
+.storefront-legacy .banner-slide.gold.new-year {
+  min-height: 190px;
+  max-height: 330px;
+  height: auto;
+  aspect-ratio: auto;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+  width: min(78%, 620px);
+  padding: 24px 26px;
+}
+.storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+  margin: 0 0 10px;
+  font-size: .72rem;
+}
+.storefront-legacy .banner-slide.gold.new-year h2 {
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  line-height: 1.15;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+  margin-top: 9px;
+  font-size: .96rem;
+  line-height: 1.5;
+}
+.storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+  margin-top: 12px;
+  font-size: .96rem;
+}
+@media (max-width: 600px) {
+  .storefront-legacy .banner-slide.gold.new-year {
+    min-height: 174px;
+    max-height: 245px;
+    height: auto;
+    aspect-ratio: auto;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-slide-copy {
+    width: 88%;
+    padding: 20px 18px;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .ann-kicker {
+    margin: 0 0 8px;
+    font-size: .72rem;
+  }
+  .storefront-legacy .banner-slide.gold.new-year h2 {
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    line-height: 1.15;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-copy {
+    margin-top: 9px;
+    font-size: .88rem;
+    line-height: 1.5;
+  }
+  .storefront-legacy .banner-slide.gold.new-year .banner-new-year-cta {
+    margin-top: 12px;
+    font-size: .88rem;
+  }
+}
