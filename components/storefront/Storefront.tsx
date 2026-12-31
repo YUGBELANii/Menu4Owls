@@ -32,6 +32,8 @@ export default function Storefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const heroBanner = banners.find((banner) => banner.placement === "hero");
+  const sliderBanners = banners.filter((banner) => banner.placement !== "hero");
   const [activeBanner, setActiveBanner] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const [status, setStatus] = useState<StoreStatus>(fallbackStatus);
@@ -113,7 +115,7 @@ export default function Storefront() {
   useEffect(() => { setActiveBanner(0); }, [banners]);
   useEffect(() => {
     if (banners.length < 2) return;
-    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % banners.length), 6000);
+    const timer = window.setInterval(() => setActiveBanner(current => (current + 1) % sliderBanners.length), 6000);
     return () => window.clearInterval(timer);
   }, [banners.length]);
 
@@ -240,7 +242,20 @@ export default function Storefront() {
       <SiteHeader cartCount={count} />
 
       <header className="hero">
-        {banners.length > 0 && (
+        {heroBanner && (
+          <div className="container hero-feature-wrap" aria-label="Featured banner">
+            <section className={`hero-feature-banner ${heroBanner.theme}`}>
+              <span className="hero-feature-year" aria-hidden="true">2027</span>
+              <div className="hero-feature-copy">
+                <p className="hero-feature-kicker">OWL’Z CORNER · NEW YEAR 2027</p>
+                <h2>{heroBanner.title}</h2>
+                {heroBanner.content && <><p className="hero-feature-description">{heroBanner.content.split("\n")[0]}</p>{heroBanner.content.split("\n").slice(1).join(" ").trim() && <p className="hero-feature-cta">{heroBanner.content.split("\n").slice(1).join(" ").trim()}</p>}</>}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {sliderBanners.length > 0 && (
           <div className="container announcement-wrap" aria-label="Store announcements">
             <div className="banner-slider">
               <div
@@ -249,12 +264,12 @@ export default function Storefront() {
                 onTouchEnd={(event) => {
                   if (touchStartX.current === null) return;
                   const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
-                  if (Math.abs(delta) > 45) setActiveBanner(current => (current + (delta < 0 ? 1 : -1) + banners.length) % banners.length);
+                  if (Math.abs(delta) > 45) setActiveBanner(current => (current + (delta < 0 ? 1 : -1) + sliderBanners.length) % sliderBanners.length);
                   touchStartX.current = null;
                 }}
               >
                 <div className="banner-slider-track" style={{ transform: `translateX(-${activeBanner * 100}%)` }}>
-                  {banners.map((b, index) => (
+                  {sliderBanners.map((b, index) => (
                     <section key={b.id} className={`announcement banner-slide ${b.theme === "blood" ? "blood" : b.theme === "dark" ? "dark" : b.theme === "vyapione" ? "vyapione" : "gold"} ${b.is_featured && b.theme === "gold" ? "new-year" : ""}`} aria-hidden={index !== activeBanner}>
                       {b.image_url && (
                         <img className="banner-slide-image" src={safeImageUrl(b.image_url)} alt={b.title} loading={index === 0 ? "eager" : "lazy"} decoding="async" onError={(event) => { event.currentTarget.style.display = "none"; }} />
@@ -270,11 +285,11 @@ export default function Storefront() {
                   ))}
                 </div>
               </div>
-              {banners.length > 1 && (
+              {sliderBanners.length > 1 && (
                 <div className="banner-slider-controls">
-                  <button type="button" aria-label="Previous banner" onClick={() => setActiveBanner(current => (current - 1 + banners.length) % banners.length)}>←</button>
+                  <button type="button" aria-label="Previous banner" onClick={() => setActiveBanner(current => (current - 1 + sliderBanners.length) % sliderBanners.length)}>←</button>
                   <div className="banner-slider-dots">
-                    {banners.map((banner, index) => <button key={banner.id} type="button" aria-label={`Show banner ${index + 1}: ${banner.title}`} aria-current={index === activeBanner ? "true" : undefined} className={index === activeBanner ? "active" : ""} onClick={() => setActiveBanner(index)} />)}
+                    {sliderBanners.map((banner, index) => <button key={banner.id} type="button" aria-label={`Show banner ${index + 1}: ${banner.title}`} aria-current={index === activeBanner ? "true" : undefined} className={index === activeBanner ? "active" : ""} onClick={() => setActiveBanner(index)} />)}
                   </div>
                   <button type="button" aria-label="Next banner" onClick={() => setActiveBanner(current => (current + 1) % banners.length)}>→</button>
                 </div>
@@ -283,7 +298,7 @@ export default function Storefront() {
           </div>
         )}
 
-        <div className="container" style={{ paddingTop: banners.length > 0 ? 12 : 0 }}>
+        <div className="container" style={{ paddingTop: (heroBanner || sliderBanners.length > 0) ? 12 : 0 }}>
           <p className="eyebrow">Today&apos;s Menu</p>
           <h1>What we&apos;re serving</h1>
           <p>Everything below is made fresh, updated straight from our kitchen list — nothing here is stale.</p>
