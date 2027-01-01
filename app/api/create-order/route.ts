@@ -31,9 +31,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid checkout details or policy acceptance." }, { status: 400 });
   }
   const { request_id, items, fulfillment_type, policy_accepted } = parsed.data;
-  const deliveryFee = getDeliveryFee(fulfillment_type);
 
   try {
+    const settingsResponse = await fetch(url + "/rest/v1/store_settings?id=eq.1&select=delivery_fee_default,delivery_fee_temporary,delivery_fee_temporary_enabled,delivery_fee_starts_at,delivery_fee_expires_at", { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store" });
+    const settingsRows = await settingsResponse.json().catch(() => null);
+    if (!settingsResponse.ok || !Array.isArray(settingsRows) || !settingsRows[0]) {
+      return NextResponse.json({ error: "Delivery pricing is temporarily unavailable. Please try again shortly." }, { status: 503 });
+    }
+    const rateSettings = settingsRows[0];
+    const deliveryFee = getDeliveryFee(fulfillment_type, {
+      default_fee: rateSettings.delivery_fee_default,
+      temporary_fee: rateSettings.delivery_fee_temporary,
+      temporary_enabled: rateSettings.delivery_fee_temporary_enabled,
+      starts_at: rateSettings.delivery_fee_starts_at,
+      expires_at: rateSettings.delivery_fee_expires_at,
+    });
+
     // Store status gate (authoritative DB status)
     const statusResponse = await fetch(`${url}/rest/v1/rpc/get_store_status`, {
       method: "POST",
@@ -89,7 +102,7 @@ export async function POST(req: Request) {
     const savedOrder = Array.isArray(orderRows) ? orderRows[0] : null;
     const pricing = (!orderLookup.ok || !savedOrder)
       ? { error: "Invalid persisted pricing values." as const }
-      : computeOrderTotal({ subtotal: (savedOrder as any).subtotal, discount: (savedOrder as any).discount, fulfillmentType: fulfillment_type });
+      : computeOrderTotal({ subtotal: (savedOrder as any).subtotal, discount: (savedOrder as any).discount, fulfillmentType: fulfillment_type, deliveryFeeOverride: deliveryFee });
     if ("error" in pricing) {
       console.error("Could not read persisted order pricing:", { orderId: result.order_id, status: orderLookup.status });
       return NextResponse.json({

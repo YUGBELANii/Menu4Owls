@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAnonServerSupabase, getServiceSupabase } from "@/lib/supabase/admin";
 import { getAdminUser, isAdminRequest } from "@/lib/server/admin-auth";
-import { computeOrderTotal } from "@/lib/order-pricing";
+import { computeOrderTotal, getDeliveryFee } from "@/lib/order-pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,21 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const type = url.searchParams.get("type");
   try {
+    if (type === "delivery-rate-public") {
+      const db = getServiceSupabase();
+      const { data, error } = await db.from("store_settings").select("delivery_fee_default,delivery_fee_temporary,delivery_fee_temporary_enabled,delivery_fee_starts_at,delivery_fee_expires_at").eq("id", 1).single();
+      if (error) throw error;
+      const now = Date.now(), start = data.delivery_fee_starts_at ? Date.parse(data.delivery_fee_starts_at) : NaN, expiry = data.delivery_fee_expires_at ? Date.parse(data.delivery_fee_expires_at) : NaN;
+      const active = data.delivery_fee_temporary_enabled && Number.isFinite(start) && Number.isFinite(expiry) && start <= now && now < expiry && Number(data.delivery_fee_temporary) >= 0;
+      return NextResponse.json({ delivery_fee: active ? Number(data.delivery_fee_temporary) : Number(data.delivery_fee_default) });
+    }
+    if (type === "delivery-rate") {
+      if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
+      const db = getServiceSupabase();
+      const { data, error } = await db.from("store_settings").select("delivery_fee_default,delivery_fee_temporary,delivery_fee_temporary_enabled,delivery_fee_starts_at,delivery_fee_expires_at").eq("id", 1).single();
+      if (error) throw error;
+      return NextResponse.json({ default_fee: data.delivery_fee_default, temporary_fee: data.delivery_fee_temporary ?? data.delivery_fee_default, temporary_enabled: data.delivery_fee_temporary_enabled, starts_at: data.delivery_fee_starts_at, expires_at: data.delivery_fee_expires_at });
+    }
     if (type === "contact-settings") {
       if (!(await isAdminRequest(req))) return NextResponse.json({ error: "Authorized administrator required." }, { status: 403 });
       const db = getServiceSupabase();
@@ -216,6 +231,18 @@ async function handleMutate(req: Request) {
       if (statusError) throw statusError;
       return NextResponse.json({ manual_closed: manualClosed, status });
     }
+    if (body.type === "delivery-rate") {
+      const base = Number(body.default_fee), temporary = Number(body.temporary_fee);
+      if (!Number.isFinite(base) || base < 0 || base > 10000) return NextResponse.json({ error: "Default delivery rate must be between ₹0 and ₹10,000." }, { status: 400 });
+      if (body.temporary_enabled) {
+        const start = Date.parse(body.starts_at || ""), expiry = Date.parse(body.expires_at || "");
+        if (!Number.isFinite(temporary) || temporary < 0 || temporary > 10000 || !Number.isFinite(start) || !Number.isFinite(expiry) || expiry <= Date.now() || expiry <= start) return NextResponse.json({ error: "Temporary rate needs a valid non-negative amount and future start and expiry times." }, { status: 400 });
+      }
+      const patch = { delivery_fee_default: base, delivery_fee_temporary: body.temporary_enabled ? temporary : null, delivery_fee_temporary_enabled: body.temporary_enabled === true, delivery_fee_starts_at: body.temporary_enabled ? new Date(body.starts_at).toISOString() : null, delivery_fee_expires_at: body.temporary_enabled ? new Date(body.expires_at).toISOString() : null, updated_at: new Date().toISOString() };
+      const { data, error } = await db.from("store_settings").update(patch).eq("id", 1).select("delivery_fee_default,delivery_fee_temporary,delivery_fee_temporary_enabled,delivery_fee_starts_at,delivery_fee_expires_at").single();
+      if (error) throw error;
+      return NextResponse.json({ default_fee: data.delivery_fee_default, temporary_fee: data.delivery_fee_temporary ?? data.delivery_fee_default, temporary_enabled: data.delivery_fee_temporary_enabled, starts_at: data.delivery_fee_starts_at, expires_at: data.delivery_fee_expires_at });
+    }
     if (body.type === "contact-settings") {
       const number = typeof body.whatsapp_number === "string" ? body.whatsapp_number.replace(/\D/g, "") : "";
       if (!/^[0-9]{10,15}$/.test(number)) {
@@ -249,10 +276,20 @@ async function handleMutate(req: Request) {
       const { data: current, error: readError } = await db.from("orders").select("id,subtotal,discount").eq("id", body.id).maybeSingle();
       if (readError) throw readError;
       if (!current) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+      const { data: rateSettings, error: rateError } = await db.from("store_settings").select("delivery_fee_default,delivery_fee_temporary,delivery_fee_temporary_enabled,delivery_fee_starts_at,delivery_fee_expires_at").eq("id", 1).single();
+      if (rateError) throw rateError;
+      const deliveryFee = getDeliveryFee(body.fulfillment_type, {
+        default_fee: rateSettings.delivery_fee_default,
+        temporary_fee: rateSettings.delivery_fee_temporary,
+        temporary_enabled: rateSettings.delivery_fee_temporary_enabled,
+        starts_at: rateSettings.delivery_fee_starts_at,
+        expires_at: rateSettings.delivery_fee_expires_at,
+      });
       const pricing = computeOrderTotal({
         subtotal: (current as any).subtotal,
         discount: (current as any).discount,
         fulfillmentType: body.fulfillment_type,
+        deliveryFeeOverride: deliveryFee,
       });
       if ("error" in pricing) {
         return NextResponse.json({ error: "Order pricing data is invalid; fulfillment was not changed." }, { status: 409 });
