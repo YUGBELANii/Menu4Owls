@@ -5,7 +5,14 @@ import AdminShell from "@/components/admin/AdminShell";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { formatStoreWhatsAppNumber } from "@/lib/use-store-contact";
 
-function toDateTimeLocal(value: string | null | undefined) {\n  if (!value) return "";\n  const date = new Date(value);\n  if (!Number.isFinite(date.getTime())) return "";\n  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);\n}\n\nexport default function AdminBusinessContactPage() {
+function toDateTimeLocal(value: string | null | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+export default function AdminBusinessContactPage() {
   const supabase = getBrowserSupabase();
   const [number, setNumber] = useState("");
   const [defaultFee, setDefaultFee] = useState("20");
