@@ -5,7 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/storefront/SiteHeader";
 import type { StoreStatus } from "@/lib/types";
 import { useStoreContact } from "@/lib/use-store-contact";
-import { buildWhatsAppMessage, cartCount, cartSubtotal, cartTotal, deliveryFeeFor, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
+import { buildWhatsAppMessage, cartCount, cartSubtotal, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
 
@@ -22,6 +22,11 @@ export default function CartPage() {
   useEffect(() => {
     (async () => {
       try {
+        const rateRes = await fetch("/api/admin-content?type=delivery-rate-public", { cache: "no-store" });
+        const rateData = await rateRes.json().catch(() => null);
+        if (rateRes.ok && Number.isFinite(Number(rateData?.delivery_fee)) && Number(rateData.delivery_fee) >= 0) setDeliveryRate(Number(rateData.delivery_fee));
+      } catch {}
+      try {
         const res = await fetch("/api/admin-content", { cache: "no-store" });
         const data = await res.json();
         if (res.ok && typeof data?.is_open === "boolean") setStatus({ is_open: data.is_open, is_late: !!data.is_late, message: data.message || "" });
@@ -30,8 +35,8 @@ export default function CartPage() {
   }, []);
 
   const subtotal = cartSubtotal(cart);
-  const fee = deliveryFeeFor(fulfillment);
-  const total = cartTotal(cart, fulfillment);
+  const fee = fulfillment === "delivery" ? deliveryRate : 0;
+  const total = subtotal + fee;
   const invalidChai = hasInvalidChai(cart);
 
   async function checkout() {
