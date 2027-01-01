@@ -14,7 +14,8 @@ function formatMoney(n: number) { return `₹${Number(n).toFixed(2)}`; }
 export default function CartPage() {
   const { cart, fulfillment, setFulfillment, changeQty, removeItem, clearCart } = useCart();
   const [status, setStatus] = useState<StoreStatus>({ is_open: false, is_late: false, message: "Checking store status..." });
-  const [policyAccepted, setPolicyAccepted] = useState(false);\n  const [deliveryRate, setDeliveryRate] = useState(20);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [deliveryRate, setDeliveryRate] = useState(20);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const { refresh: refreshWhatsAppNumber } = useStoreContact();
