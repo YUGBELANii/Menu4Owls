@@ -37,8 +37,17 @@ export async function POST(req: Request) {
     // Resolve the active delivery fee from persisted settings. Expired overrides fall back automatically.
     const settingsResponse = await fetch(url + "/rest/v1/store_settings?id=eq.1&select=delivery_fee_default,delivery_fee_temporary,delivery_fee_temporary_enabled,delivery_fee_starts_at,delivery_fee_expires_at", { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store" });
     const settingsRows = await settingsResponse.json().catch(() => null);
-    const rateSettings = settingsResponse.ok && Array.isArray(settingsRows) ? settingsRows[0] : null;
-    const deliveryFee = getDeliveryFee(fulfillment_type, rateSettings ? { default_fee: rateSettings.delivery_fee_default, temporary_fee: rateSettings.delivery_fee_temporary, temporary_enabled: rateSettings.delivery_fee_temporary_enabled, starts_at: rateSettings.delivery_fee_starts_at, expires_at: rateSettings.delivery_fee_expires_at } : undefined);
+    if (!settingsResponse.ok || !Array.isArray(settingsRows) || !settingsRows[0]) {
+      return NextResponse.json({ error: "Delivery pricing is temporarily unavailable. Please try again shortly." }, { status: 503 });
+    }
+    const rateSettings = settingsRows[0];
+    const deliveryFee = getDeliveryFee(fulfillment_type, {
+      default_fee: rateSettings.delivery_fee_default,
+      temporary_fee: rateSettings.delivery_fee_temporary,
+      temporary_enabled: rateSettings.delivery_fee_temporary_enabled,
+      starts_at: rateSettings.delivery_fee_starts_at,
+      expires_at: rateSettings.delivery_fee_expires_at,
+    });
 
     // Store status gate (authoritative DB status)
     const statusResponse = await fetch(`${url}/rest/v1/rpc/get_store_status`, {
