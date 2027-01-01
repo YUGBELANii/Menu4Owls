@@ -14,7 +14,7 @@ function formatMoney(n: number) { return `₹${Number(n).toFixed(2)}`; }
 export default function CartPage() {
   const { cart, fulfillment, setFulfillment, changeQty, removeItem, clearCart } = useCart();
   const [status, setStatus] = useState<StoreStatus>({ is_open: false, is_late: false, message: "Checking store status..." });
-  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [policyAccepted, setPolicyAccepted] = useState(false);\n  const [deliveryRate, setDeliveryRate] = useState(20);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const { refresh: refreshWhatsAppNumber } = useStoreContact();
@@ -126,7 +126,7 @@ export default function CartPage() {
                 <div className="label">Fulfillment</div>
                 <div className="grid grid-cols-2 gap-2">
                   <button onClick={() => setFulfillment("delivery")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "delivery" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[var(--bg-elev-2)]"}`}>
-                    <div className="font-medium">Delivery</div><div className="text-xs text-[var(--muted)]">Fee ₹20</div>
+                    <div className="font-medium">Delivery</div><div className="text-xs text-[var(--muted)]">Fee {formatMoney(deliveryRate)}</div>
                   </button>
                   <button onClick={() => setFulfillment("takeout")} className={`rounded-xl border px-3 py-3 text-left text-sm ${fulfillment === "takeout" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.1)]" : "border-[var(--line)] bg-[var(--bg-elev-2)]"}`}>
                     <div className="font-medium">Takeout</div><div className="text-xs text-[var(--muted)]">Free pickup</div>
