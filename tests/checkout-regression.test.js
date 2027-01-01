@@ -163,13 +163,23 @@ const VALID_BODY = {
   policy_accepted: true,
 };
 
-function setupHappyFetch({ subtotal = 200, discount = 0, rpcResult, rpcStatus = 200, patchStatus = 200, lookupStatus = 200, lookupBody } = {}) {
+function setupHappyFetch({ subtotal = 200, discount = 0, rpcResult, rpcStatus = 200, patchStatus = 200, lookupStatus = 200, lookupBody, deliverySettings = {} } = {}) {
   const calls = [];
   globalThis.__pushCalls = [];
   globalThis.fetch = async (url, options = {}) => {
     const entry = { url: String(url), method: options.method || 'GET', options };
     calls.push(entry);
 
+    if (url.includes('/rest/v1/store_settings?')) {
+      return jsonResponse([{
+        delivery_fee_default: 20,
+        delivery_fee_temporary: null,
+        delivery_fee_temporary_enabled: false,
+        delivery_fee_starts_at: null,
+        delivery_fee_expires_at: null,
+        ...deliverySettings,
+      }]);
+    }
     if (url.includes('/rest/v1/rpc/get_store_status')) {
       return jsonResponse({ is_open: true, message: 'Open' });
     }
@@ -242,6 +252,30 @@ test('delivery with no discount computes subtotal + 20', async () => {
   assert.equal(getRpcCall(calls).options.method, 'POST');
   assert.equal(pushCalls.length, 1);
   assert.equal(pushCalls[0][0].total, 220);
+});
+
+
+test('active temporary delivery rate is used for checkout', async () => {
+  const now = Date.now();
+  const { res, json, calls } = await runCase({ body: { fulfillment_type: 'delivery' }, fetch: { subtotal: 200, discount: 0, deliverySettings: {
+    delivery_fee_default: 20, delivery_fee_temporary: 0, delivery_fee_temporary_enabled: true,
+    delivery_fee_starts_at: new Date(now - 60000).toISOString(), delivery_fee_expires_at: new Date(now + 60000).toISOString(),
+  } } });
+  assert.equal(res.status, 200);
+  assert.equal(json.delivery_fee, 0);
+  assert.equal(json.total, 200);
+  assert.deepEqual(getPatchCall(calls).body, { fulfillment_type: 'delivery', delivery_fee: 0, total: 200 });
+});
+
+test('expired temporary delivery rate falls back to the configured default', async () => {
+  const now = Date.now();
+  const { res, json } = await runCase({ body: { fulfillment_type: 'delivery' }, fetch: { subtotal: 200, discount: 0, deliverySettings: {
+    delivery_fee_default: 27, delivery_fee_temporary: 0, delivery_fee_temporary_enabled: true,
+    delivery_fee_starts_at: new Date(now - 120000).toISOString(), delivery_fee_expires_at: new Date(now - 60000).toISOString(),
+  } } });
+  assert.equal(res.status, 200);
+  assert.equal(json.delivery_fee, 27);
+  assert.equal(json.total, 227);
 });
 
 test('takeout with no discount computes subtotal + 0', async () => {
