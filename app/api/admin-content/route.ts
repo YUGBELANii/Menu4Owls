@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAnonServerSupabase, getServiceSupabase } from "@/lib/supabase/admin";
 import { isAdminRequest } from "@/lib/server/admin-auth";
-import { computeOrderTotal } from "@/lib/order-pricing";
+import { computeOrderTotal, getDeliveryFee } from "@/lib/order-pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -223,10 +223,20 @@ async function handleMutate(req: Request) {
       const { data: current, error: readError } = await db.from("orders").select("id,subtotal,discount").eq("id", body.id).maybeSingle();
       if (readError) throw readError;
       if (!current) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+      const { data: rateSettings, error: rateError } = await db.from("store_settings").select("delivery_fee_default,delivery_fee_temporary,delivery_fee_temporary_enabled,delivery_fee_starts_at,delivery_fee_expires_at").eq("id", 1).single();
+      if (rateError) throw rateError;
+      const deliveryFee = getDeliveryFee(body.fulfillment_type, {
+        default_fee: rateSettings.delivery_fee_default,
+        temporary_fee: rateSettings.delivery_fee_temporary,
+        temporary_enabled: rateSettings.delivery_fee_temporary_enabled,
+        starts_at: rateSettings.delivery_fee_starts_at,
+        expires_at: rateSettings.delivery_fee_expires_at,
+      });
       const pricing = computeOrderTotal({
         subtotal: (current as any).subtotal,
         discount: (current as any).discount,
         fulfillmentType: body.fulfillment_type,
+        deliveryFeeOverride: deliveryFee,
       });
       if ("error" in pricing) {
         return NextResponse.json({ error: "Order pricing data is invalid; fulfillment was not changed." }, { status: 409 });
