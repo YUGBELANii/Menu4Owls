@@ -11,7 +11,7 @@ const nav = [
   { href: "/admin/products", label: "Products" },
   { href: "/admin/promotions", label: "Promotions" },
   { href: "/admin/store-status", label: "Store Status" },
-  { href: "/admin/business-contact", label: "Business Contact" },
+  { href: "/admin/business-contact", label: "Business Operations" },
   { href: "/admin/notifications", label: "Notifications" },
   { href: "/admin/finance", label: "Finance" },
 ];
