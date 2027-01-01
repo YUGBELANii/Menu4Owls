@@ -5,7 +5,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { formatStoreWhatsAppNumber } from "@/lib/use-store-contact";
 
-export default function AdminBusinessContactPage() {
+function toDateTimeLocal(value: string | null | undefined) {\n  if (!value) return "";\n  const date = new Date(value);\n  if (!Number.isFinite(date.getTime())) return "";\n  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);\n}\n\nexport default function AdminBusinessContactPage() {
   const supabase = getBrowserSupabase();
   const [number, setNumber] = useState("");
   const [defaultFee, setDefaultFee] = useState("20");
@@ -43,8 +43,8 @@ export default function AdminBusinessContactPage() {
       if (!rateResponse.ok) throw new Error(rateData?.error || "Could not load delivery rate settings.");
       setDefaultFee(String(rateData.default_fee ?? 20));
       setTemporaryFee(String(rateData.temporary_fee ?? rateData.default_fee ?? 20));
-      setStartsAt(rateData.starts_at ? new Date(rateData.starts_at).toISOString().slice(0, 16) : "");
-      setExpiresAt(rateData.expires_at ? new Date(rateData.expires_at).toISOString().slice(0, 16) : "");
+      setStartsAt(rateData.starts_at ? toDateTimeLocal(rateData.starts_at) : "");
+      setExpiresAt(rateData.expires_at ? toDateTimeLocal(rateData.expires_at) : "");
       setTemporaryEnabled(!!rateData.temporary_enabled);
     } catch (e: any) {
       setError(e?.message || "Could not load business contact settings.");
@@ -90,7 +90,7 @@ export default function AdminBusinessContactPage() {
       setError("Delivery rates must be between ₹0 and ₹10,000."); setBusy(false); return;
     }
     if (temporaryEnabled && (!startsAt || !expiresAt || new Date(expiresAt) <= new Date(startsAt) || new Date(expiresAt) <= new Date())) {
-      setError("Choose a future start and expiry. Expiry must be after the start."); setBusy(false); return;
+      setError("Choose a start and a future expiry. Expiry must be after the start."); setBusy(false); return;
     }
     try {
       const response = await fetch("/api/admin-content", { method: "POST", headers: await authHeaders(), body: JSON.stringify({
