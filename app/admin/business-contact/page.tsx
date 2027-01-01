@@ -8,6 +8,11 @@ import { formatStoreWhatsAppNumber } from "@/lib/use-store-contact";
 export default function AdminBusinessContactPage() {
   const supabase = getBrowserSupabase();
   const [number, setNumber] = useState("");
+  const [defaultFee, setDefaultFee] = useState("20");
+  const [temporaryFee, setTemporaryFee] = useState("20");
+  const [startsAt, setStartsAt] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
+  const [temporaryEnabled, setTemporaryEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -33,6 +38,14 @@ export default function AdminBusinessContactPage() {
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error || "Could not load business contact settings.");
       setNumber(data.whatsapp_number || "");
+      const rateResponse = await fetch("/api/admin-content?type=delivery-rate", { headers: await authHeaders(), cache: "no-store" });
+      const rateData = await rateResponse.json().catch(() => null);
+      if (!rateResponse.ok) throw new Error(rateData?.error || "Could not load delivery rate settings.");
+      setDefaultFee(String(rateData.default_fee ?? 20));
+      setTemporaryFee(String(rateData.temporary_fee ?? rateData.default_fee ?? 20));
+      setStartsAt(rateData.starts_at ? new Date(rateData.starts_at).toISOString().slice(0, 16) : "");
+      setExpiresAt(rateData.expires_at ? new Date(rateData.expires_at).toISOString().slice(0, 16) : "");
+      setTemporaryEnabled(!!rateData.temporary_enabled);
     } catch (e: any) {
       setError(e?.message || "Could not load business contact settings.");
     } finally {
@@ -70,12 +83,34 @@ export default function AdminBusinessContactPage() {
     }
   }
 
+  async function saveDeliveryRate(event: React.FormEvent) {
+    event.preventDefault(); setBusy(true); setMessage(null); setError(null);
+    const base = Number(defaultFee), temporary = Number(temporaryFee);
+    if (!Number.isFinite(base) || base < 0 || base > 10000 || (temporaryEnabled && (!Number.isFinite(temporary) || temporary < 0 || temporary > 10000))) {
+      setError("Delivery rates must be between ₹0 and ₹10,000."); setBusy(false); return;
+    }
+    if (temporaryEnabled && (!startsAt || !expiresAt || new Date(expiresAt) <= new Date(startsAt) || new Date(expiresAt) <= new Date())) {
+      setError("Choose a future start and expiry. Expiry must be after the start."); setBusy(false); return;
+    }
+    try {
+      const response = await fetch("/api/admin-content", { method: "POST", headers: await authHeaders(), body: JSON.stringify({
+        type: "delivery-rate", default_fee: base, temporary_fee: temporary, temporary_enabled: temporaryEnabled,
+        starts_at: temporaryEnabled ? new Date(startsAt).toISOString() : null,
+        expires_at: temporaryEnabled ? new Date(expiresAt).toISOString() : null,
+      }) });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Could not save delivery rate.");
+      setMessage("Delivery rate settings saved."); await load();
+    } catch (e: any) { setError(e?.message || "Could not save delivery rate."); }
+    finally { setBusy(false); }
+  }
+
   return (
-    <AdminShell title="Business Contact" subtitle="Change the phone number used by customer-facing contact and WhatsApp links.">
+    <AdminShell title="Business Operations" subtitle="Manage the business WhatsApp contact and delivery pricing.">
       {message && <p role="status" className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{message}</p>}
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{error}</p>}
       <section className="panel max-w-2xl p-5 sm:p-6">
-        {loading ? <p className="text-sm text-[var(--muted)]">Loading business contact...</p> : (
+        {loading ? <p className="text-sm text-[var(--muted)]">Loading business operations...</p> : (
           <form onSubmit={save} className="space-y-5">
             <div>
               <label htmlFor="business-whatsapp" className="label">WhatsApp / contact number</label>
@@ -100,7 +135,22 @@ export default function AdminBusinessContactPage() {
           </form>
         )}
       </section>
-      <p className="mt-4 max-w-2xl text-xs leading-5 text-[var(--muted)]">This setting is managed securely by the server. Customers can read the public contact number, but only an authorized administrator can change it.</p>
+      <section className="panel mt-5 max-w-2xl p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-[var(--text)]">Delivery Rate Management</h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">Set the standard delivery fee and an optional scheduled temporary rate. Takeout remains free.</p>
+        <form onSubmit={saveDeliveryRate} className="mt-5 space-y-4">
+          <div><label htmlFor="default-delivery-fee" className="label">Default delivery rate (₹)</label><input id="default-delivery-fee" className="input" type="number" min="0" max="10000" step="0.01" value={defaultFee} onChange={e => setDefaultFee(e.target.value)} required /></div>
+          <label className="flex items-center gap-3 text-sm text-[var(--text)]"><input type="checkbox" className="h-4 w-4 accent-[#d4a853]" checked={temporaryEnabled} onChange={e => setTemporaryEnabled(e.target.checked)} />Enable temporary delivery rate</label>
+          {temporaryEnabled && <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2"><label htmlFor="temporary-delivery-fee" className="label">Temporary delivery rate (₹)</label><input id="temporary-delivery-fee" className="input" type="number" min="0" max="10000" step="0.01" value={temporaryFee} onChange={e => setTemporaryFee(e.target.value)} required /></div>
+            <div><label htmlFor="delivery-rate-start" className="label">Starts at</label><input id="delivery-rate-start" className="input min-w-0 w-full" type="datetime-local" value={startsAt} onChange={e => setStartsAt(e.target.value)} required /></div>
+            <div><label htmlFor="delivery-rate-expiry" className="label">Expires at</label><input id="delivery-rate-expiry" className="input min-w-0 w-full" type="datetime-local" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} required /></div>
+          </div>}
+          <p className="text-xs leading-5 text-[var(--muted)]">After expiry, the system automatically uses the default rate. A temporary rate of ₹0 is supported.</p>
+          <button className="btn-primary" type="submit" disabled={busy}>{busy ? "Saving..." : "Save delivery rate"}</button>
+        </form>
+      </section>
+      <p className="mt-4 max-w-2xl text-xs leading-5 text-[var(--muted)]">These settings are managed securely by the server. Only an authorized administrator can change them.</p>
     </AdminShell>
   );
 }
