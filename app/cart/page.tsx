@@ -6,7 +6,7 @@ import SiteHeader from "@/components/storefront/SiteHeader";
 import type { Product, StoreStatus } from "@/lib/types";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { useStoreContact } from "@/lib/use-store-contact";
-import { buildWhatsAppMessage, cartCount, cartSubtotal, cartTotal, deliveryFeeFor, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
+import { buildWhatsAppMessage, cartCount, cartSubtotal, getOrCreateRequestId, hasInvalidChai } from "@/lib/cart";
 import { useCart } from "@/lib/use-cart";
 import { PRODUCT_IMAGES_ENABLED } from "@/lib/feature-flags";
 
@@ -17,6 +17,7 @@ export default function CartPage() {
   const [menuProducts, setMenuProducts] = useState<Product[]>([]);
   const [status, setStatus] = useState<StoreStatus>({ is_open: false, is_late: false, message: "Checking store status..." });
   const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [deliveryRate, setDeliveryRate] = useState(20);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const { refresh: refreshWhatsAppNumber } = useStoreContact();
@@ -43,9 +44,21 @@ export default function CartPage() {
     })();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const response = await fetch("/api/admin-content?type=delivery-rate-public", { cache: "no-store" });
+        const data = await response.json().catch(() => null);
+        if (active && response.ok && Number.isFinite(Number(data?.delivery_fee)) && Number(data.delivery_fee) >= 0) setDeliveryRate(Number(data.delivery_fee));
+      } catch {}
+    })();
+    return () => { active = false; };
+  }, []);
+
   const subtotal = cartSubtotal(cart);
-  const fee = deliveryFeeFor(fulfillment);
-  const total = cartTotal(cart, fulfillment);
+  const fee = fulfillment === "delivery" ? deliveryRate : 0;
+  const total = subtotal + fee;
   const invalidChai = hasInvalidChai(cart);
 
   const suggestions = useMemo(() => {
@@ -205,7 +218,7 @@ export default function CartPage() {
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" aria-pressed={fulfillment === "delivery"} onClick={() => setFulfillment("delivery")} className={`flex min-h-[76px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${fulfillment === "delivery" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.10)] ring-1 ring-[var(--gold)]" : "border-[var(--line)] bg-[var(--bg-elev-2)] hover:border-[var(--gold)]/50"}`}>
                   <span className="text-2xl" aria-hidden="true">🛵</span>
-                  <span><span className="block text-sm font-semibold text-[var(--text)]">Delivery</span><span className="mt-0.5 block text-xs text-[var(--muted)]">Fee {formatMoney(deliveryFeeFor("delivery"))}</span></span>
+                  <span><span className="block text-sm font-semibold text-[var(--text)]">Delivery</span><span className="mt-0.5 block text-xs text-[var(--muted)]">Fee {formatMoney(deliveryRate)}</span></span>
                   {fulfillment === "delivery" && <span className="ml-auto text-sm text-[var(--gold)]">✓</span>}
                 </button>
                 <button type="button" aria-pressed={fulfillment === "takeout"} onClick={() => setFulfillment("takeout")} className={`flex min-h-[76px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${fulfillment === "takeout" ? "border-[var(--gold)] bg-[rgba(212,168,83,0.10)] ring-1 ring-[var(--gold)]" : "border-[var(--line)] bg-[var(--bg-elev-2)] hover:border-[var(--gold)]/50"}`}>
