@@ -198,7 +198,7 @@ async function handleMutate(req: Request) {
       if (!Number.isFinite(base) || base < 0 || base > 10000) return NextResponse.json({ error: "Default delivery rate must be between ₹0 and ₹10,000." }, { status: 400 });
       if (body.temporary_enabled) {
         const start = Date.parse(body.starts_at || ""), expiry = Date.parse(body.expires_at || "");
-        if (!Number.isFinite(temporary) || temporary < 0 || temporary > 10000 || !Number.isFinite(start) || !Number.isFinite(expiry) || start <= Date.now() || expiry <= start) return NextResponse.json({ error: "Temporary rate needs a valid non-negative amount and future start and expiry times." }, { status: 400 });
+        if (!Number.isFinite(temporary) || temporary < 0 || temporary > 10000 || !Number.isFinite(start) || !Number.isFinite(expiry) || expiry <= Date.now() || expiry <= start) return NextResponse.json({ error: "Temporary rate needs a valid non-negative amount and future start and expiry times." }, { status: 400 });
       }
       const patch = { delivery_fee_default: base, delivery_fee_temporary: body.temporary_enabled ? temporary : null, delivery_fee_temporary_enabled: body.temporary_enabled === true, delivery_fee_starts_at: body.temporary_enabled ? new Date(body.starts_at).toISOString() : null, delivery_fee_expires_at: body.temporary_enabled ? new Date(body.expires_at).toISOString() : null, updated_at: new Date().toISOString() };
       const { data, error } = await db.from("store_settings").update(patch).eq("id", 1).select("delivery_fee_default,delivery_fee_temporary,delivery_fee_temporary_enabled,delivery_fee_starts_at,delivery_fee_expires_at").single();
