@@ -1,0 +1,67 @@
+# T2 UI/UX consistency audit and fixes
+
+Date: 2027-01-02  
+Scope: Active Next.js storefront, shared storefront/checkout styles, and admin panel.
+
+## Scope and method
+
+Reviewed the active UI entry points and shared components/styles in:
+- Storefront: `components/storefront/Storefront.tsx`, `SiteHeader.tsx`, and `storefront.css`
+- Shared layout and typography: `app/globals.css`
+- Admin shell and dashboard: `components/admin/AdminShell.tsx`, `app/admin/page.tsx`
+- Admin sections: products, combos, orders, promotions, notifications, store status, business operations, and finance
+- Customer-facing checkout and contact pages
+
+This was a source-level responsive/layout review. It is not a substitute for device/browser visual QA; the final section records what still needs real viewport verification.
+
+## Findings
+
+### 1. Checkout header could force horizontal overflow
+- The checkout page heading used `whitespace-nowrap`, which prevented it from shrinking on narrow screens.
+- The store-status pill also forced a single line, despite being allowed to occupy the full available width.
+- The fixed bottom checkout action used a percentage minimum width alongside the total-price block. On very narrow screens, those competing minimum widths could squeeze the layout.
+
+### 2. Admin forms and content needed shared shrink/wrap protection
+- Admin pages use responsive grids and flex rows, but the shared admin shell did not consistently enforce `min-width: 0` on nested grid/flex children.
+- Long customer-provided values, banner text, category names, order tokens, and generated status messages could force individual cards or rows wider than their parent.
+- Date/time and other native form controls need explicit width constraints on mobile browsers. Their intrinsic sizing can exceed a narrow grid column.
+- The admin heading scale was fixed at a desktop-oriented size rather than clamped for smaller screens.
+
+### 3. Storefront text needed safer wrapping
+- Announcement/banner titles and content are database-driven and can be longer than the current sample copy.
+- Long product descriptions and names should be allowed to wrap without widening their menu row.
+- The storefront and shared header needed small-screen width guardrails while retaining the existing colors, typefaces, and visual treatment.
+
+### 4. Existing safeguards retained
+- The product desktop table already sits inside an `overflow-x-auto` wrapper, and the mobile product-card layout is separate. That behavior was retained.
+- The admin navigation already scrolls horizontally within its own tab strip; it was not changed.
+- Existing combo-specific and banner-specific responsive rules were preserved.
+
+## Changes made
+
+### Shared styles — `app/globals.css`
+- Added responsive shrink constraints for admin pages, sections, forms, grid/flex children, and native form controls.
+- Kept checkbox/radio controls at their natural size instead of stretching them to full width.
+- Added long-content wrapping for admin headings, labels, messages, table cells, and code/preformatted content.
+- Added a fluid admin page-heading size and consistent heading line-height without changing the existing font family or palette.
+- Added storefront image and text wrapping guardrails.
+- Tightened shared header spacing on very narrow screens.
+- Added reduced-motion handling for storefront/admin transitions and animations.
+
+### Checkout — `app/cart/page.tsx`
+- Removed the no-wrap constraint from the checkout heading.
+- Allowed the store-status pill to wrap instead of forcing overflow.
+- Changed the bottom checkout action to use the available flex space rather than reserving a fixed percentage minimum width on mobile. The desktop minimum width remains.
+
+## Intentionally unchanged
+
+- No business logic, order creation, pricing, delivery fee calculation, authentication, database schema, or API behavior was changed.
+- No colors, theme, branding, font families, page structure, or feature behavior were intentionally redesigned.
+- No existing admin/storefront feature was removed.
+
+## Validation status
+
+- Reviewed the active UI source files and shared styles.
+- Changes are limited to responsive CSS guardrails and checkout layout classes.
+- Automated lint, TypeScript, build, and browser/device viewport checks have not yet been run in this environment.
+- Before merging, verify at minimum 320px, 375px, 390px, 430px, tablet, and desktop widths. Check the product table horizontal scroll, admin date/time controls, banner cards, checkout bottom action, and admin navigation.
