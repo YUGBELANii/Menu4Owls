@@ -80,3 +80,20 @@ Corrective changes:
 - Changed the finance grid to use `minmax(0,...)` tracks and constrained its panels and date fields to the available width.
 
 This screenshot-driven correction is part of T2. The navigation and finance filters must be rechecked on the same iPhone viewport before merge. No data or business logic was changed.
+
+
+## Second screenshot review — remaining native input overflow
+
+The next iPhone screenshots confirm the admin navigation fix is holding, but Store Status time/date-time controls and Finance date controls still extend beyond their panels.
+
+Root cause narrowed to native mobile date/time input intrinsic sizing combined with form/grid wrappers that were not consistently shrinkable. This is separate from the navigation issue.
+
+Additional changes:
+- Added explicit min/max width and box-sizing constraints to input controls, including logical inline-size constraints.
+- Constrained direct form wrappers and nested grid field wrappers.
+- Reduced horizontal padding on native date/time inputs while retaining the native picker UI and 16px text sizing.
+- Changed Store Status grids to explicit single-column mobile tracks and minmax(0,...) desktop tracks.
+- Constrained Store Status panels, form and all time/date-time/text inputs.
+- Confirmed both Finance date inputs now have the same explicit sizing classes.
+
+Status: source changes committed; must be verified against the same iPhone viewport after the staging deployment completes. Do not merge until the fields are visually contained.
