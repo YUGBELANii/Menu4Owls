@@ -65,3 +65,18 @@ This was a source-level responsive/layout review. It is not a substitute for dev
 - Changes are limited to responsive CSS guardrails and checkout layout classes.
 - Automated lint, TypeScript, build, and browser/device viewport checks have not yet been run in this environment.
 - Before merging, verify at minimum 320px, 375px, 390px, 430px, tablet, and desktop widths. Check the product table horizontal scroll, admin date/time controls, banner cards, checkout bottom action, and admin navigation.
+
+
+## Follow-up correction after mobile screenshot review
+
+A 393px-wide iPhone screenshot exposed two regressions in the first pass:
+1. The broad `.admin-page .flex > * { min-width: 0 }` rule overrode the intrinsic sizing behavior of the horizontally scrollable admin navigation. Its tab labels visually collided instead of remaining separate scrollable tabs.
+2. Finance date inputs still exceeded the inner panel content width on the tested mobile browser.
+
+Corrective changes:
+- Removed the global flex-child shrink rule.
+- Explicitly set admin navigation links to intrinsic-width, non-shrinking tabs so the strip scrolls horizontally without overlapping labels.
+- Strengthened date/select/text input sizing with block layout and both physical/logical width constraints.
+- Changed the finance grid to use `minmax(0,...)` tracks and constrained its panels and date fields to the available width.
+
+This screenshot-driven correction is part of T2. The navigation and finance filters must be rechecked on the same iPhone viewport before merge. No data or business logic was changed.
