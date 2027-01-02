@@ -135,3 +135,133 @@ body { font-family: Inter, system-ui, -apple-system, sans-serif; min-height: 100
 .push-opt-in-actions button { border:1px solid var(--line); border-radius:999px; padding:10px 16px; font:inherit; font-size:.86rem; font-weight:650; cursor:pointer; }
 .push-opt-in-refuse { background:var(--bg-elev-2); color:var(--text); }
 .push-opt-in-accept { border-color:transparent !important; background:var(--gold); color:#17120a; }
+
+
+/* T2 responsive guardrails — preserve the existing visual system while allowing
+   real content and form controls to shrink/wrap inside narrow viewports. */
+.admin-page,
+.admin-page main,
+.admin-page section,
+.admin-page form,
+.admin-page fieldset,
+.admin-page article {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-page .grid > *,
+.admin-page .flex > * {
+  min-width: 0;
+}
+
+.admin-page h1,
+.admin-page h2,
+.admin-page h3,
+.admin-page p,
+.admin-page label,
+.admin-page dt,
+.admin-page dd,
+.admin-page th,
+.admin-page td {
+  overflow-wrap: anywhere;
+}
+
+.admin-page h1 {
+  font-size: clamp(1.65rem, 5vw, 2rem);
+  line-height: 1.15;
+}
+
+.admin-page h2,
+.admin-page h3 {
+  line-height: 1.3;
+}
+
+.admin-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-page select,
+.admin-page textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+}
+
+.admin-page input[type="checkbox"],
+.admin-page input[type="radio"] {
+  flex: 0 0 auto;
+}
+
+.admin-page button,
+.admin-page a.btn,
+.admin-page [class*="btn-"] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.admin-page table {
+  max-width: 100%;
+}
+
+.admin-page th,
+.admin-page td {
+  vertical-align: top;
+}
+
+.admin-page pre,
+.admin-page code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.storefront-legacy {
+  min-width: 0;
+}
+
+.storefront-legacy img {
+  max-width: 100%;
+}
+
+.storefront-legacy .announcement,
+.storefront-legacy .banner-slide-copy,
+.storefront-legacy .announcement h2,
+.storefront-legacy .announcement p,
+.storefront-legacy .item-details,
+.storefront-legacy .item-desc {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.storefront-legacy .announcement h2 {
+  line-height: 1.25;
+}
+
+.storefront-legacy .announcement p {
+  line-height: 1.55;
+}
+
+@media (max-width: 420px) {
+  .oc-site-header-inner {
+    gap: 10px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .oc-site-header-links {
+    gap: 10px;
+  }
+
+  .oc-site-header-links a {
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storefront-legacy *,
+  .admin-page * {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
