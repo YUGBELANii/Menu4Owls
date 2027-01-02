@@ -161,9 +161,9 @@ export default function AdminProductsPage() {
       {msg && <div className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{msg}</div>}
       {err && <div className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{err}</div>}
 
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">{editing ? "Edit product" : "Add product"}</h2>
             <form onSubmit={save} className="mt-4 space-y-4">
               <div><label className="label">Name</label><input className="input" value={name} onChange={e=>setName(e.target.value)} required /></div>
@@ -186,7 +186,7 @@ export default function AdminProductsPage() {
             </form>
           </section>
 
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">Categories</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">Categories are derived from product category values (no separate categories table).</p>
             <form onSubmit={addCategorySuggestion} className="mt-4 flex gap-2">
@@ -218,7 +218,7 @@ export default function AdminProductsPage() {
           </section>
         </div>
 
-        <section className="panel p-5">
+        <section className="panel min-w-0 max-w-full p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Menu items</h2>
             <button className="btn-secondary" onClick={load}>Refresh</button>
