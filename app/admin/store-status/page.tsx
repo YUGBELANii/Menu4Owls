@@ -127,7 +127,7 @@ export default function AdminStoreStatusPage() {
       <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <section className="panel min-w-0 max-w-full p-5">
           {loading ? <p className="text-[var(--muted)]">Loading settings...</p> : (
-            <form onSubmit={save} className="min-w-0 max-w-full space-y-5 pr-5">
+            <form onSubmit={save} className="min-w-0 max-w-full space-y-5">
               <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="label">Operating mode</label>
