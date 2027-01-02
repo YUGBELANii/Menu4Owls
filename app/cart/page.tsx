@@ -131,10 +131,10 @@ export default function CartPage() {
         <div className="mb-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--gold)]">Checkout</p>
-            <h1 className="mt-1 whitespace-nowrap font-display text-2xl leading-tight text-[var(--text)] sm:text-3xl">Your order</h1>
+            <h1 className="mt-1 break-words font-display text-2xl leading-tight text-[var(--text)] sm:text-3xl">Your order</h1>
             <p className="mt-1 text-sm text-[var(--muted)]">{cartCount(cart)} {cartCount(cart) === 1 ? "item" : "items"} in your cart</p>
           </div>
-          <span className={`inline-flex max-w-full items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-xs font-semibold ${status.is_open ? "bg-emerald-900/30 text-emerald-300 ring-1 ring-emerald-700/40" : "bg-red-900/25 text-red-300 ring-1 ring-red-800/40"}`}>
+          <span className={`inline-flex max-w-full flex-wrap items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${status.is_open ? "bg-emerald-900/30 text-emerald-300 ring-1 ring-emerald-700/40" : "bg-red-900/25 text-red-300 ring-1 ring-red-800/40"}`}>
             <span className={`h-2 w-2 shrink-0 rounded-full ${status.is_open ? "bg-emerald-400" : "bg-red-400"}`} aria-hidden="true" />
             {status.is_open ? "Open · Orders accepted" : status.message || "Closed"}
           </span>
@@ -266,7 +266,7 @@ export default function CartPage() {
               <p className="text-[11px] uppercase tracking-wider text-[var(--muted)]">Total to pay</p>
               <p className="text-xl font-bold tabular-nums text-[var(--text)]">{formatMoney(total)}</p>
             </div>
-            <button onClick={checkout} disabled={!canCheckout} className="btn-primary min-h-12 min-w-[58%] px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[260px]">
+            <button onClick={checkout} disabled={!canCheckout} className="btn-primary min-h-12 min-w-0 flex-1 px-4 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:min-w-[260px]">
               {busy ? "Preparing order..." : !status.is_open ? "Store is closed" : !policyAccepted ? "Accept policy to continue" : "Continue to WhatsApp →"}
             </button>
           </div>
