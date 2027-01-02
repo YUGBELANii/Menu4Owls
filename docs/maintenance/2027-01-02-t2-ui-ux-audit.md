@@ -109,3 +109,17 @@ Correction:
 - Kept existing input sizing constraints and native control behavior; no data or business logic changed.
 
 This remains pending visual confirmation on the deployed iPhone preview. The target is symmetric panel padding, not merely preventing the input from crossing the outer border.
+
+
+## Fourth review — apply field containment across all admin sections
+
+The remaining reports indicate the same field-to-panel spacing issue appears outside Finance and Store Status. Expanded the correction to the complete admin surface:
+
+- Shared admin CSS now constrains every panel and nested grid/flex child.
+- Added a consistent inner right gutter to panel field wrappers containing `.input` controls, so native iOS date/time/number/text controls no longer rely on intrinsic width at the panel edge.
+- Applied `min-w-0` / `max-w-full` panel constraints to Business Operations, Combos, Notifications, Products, Promotions, Orders, and Dashboard panels.
+- Converted remaining fixed/implicit admin grid tracks to zero-minimum tracks where applicable.
+- Kept the navigation's intrinsic-width scroll tabs unchanged.
+- No API, data, pricing, order, auth, or notification behavior changed.
+
+The latest staging build must be checked across every admin section on the same iPhone viewport. The shared fix is source-level complete, but visual confirmation remains required before merge.
