@@ -117,7 +117,7 @@ export default function AdminBusinessContactPage() {
     <AdminShell title="Business Operations" subtitle="Manage the business WhatsApp contact and delivery pricing.">
       {message && <p role="status" className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{message}</p>}
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{error}</p>}
-      <section className="panel max-w-2xl p-5 sm:p-6">
+      <section className="panel min-w-0 max-w-full p-5 sm:p-6">
         {loading ? <p className="text-sm text-[var(--muted)]">Loading business contact...</p> : (
           <form onSubmit={save} className="space-y-5">
             <div>
@@ -143,7 +143,7 @@ export default function AdminBusinessContactPage() {
           </form>
         )}
       </section>
-      <section className="panel mt-5 max-w-2xl p-5 sm:p-6">
+      <section className="panel mt-5 min-w-0 max-w-full p-5 sm:p-6">
         <h2 className="text-lg font-semibold text-[var(--text)]">Delivery Rate Management</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">Set the standard delivery fee and an optional scheduled temporary rate. Takeout remains free.</p>
         <form onSubmit={saveDeliveryRate} className="mt-5 space-y-4">

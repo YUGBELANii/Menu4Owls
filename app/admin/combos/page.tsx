@@ -73,7 +73,7 @@ export default function AdminCombosPage() {
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{error}</p>}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,420px)_1fr]">
         <div className="space-y-5">
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">Collections</h2>
             <p className="mt-1 text-sm text-[var(--muted)]">Create and name the sections customers can switch between.</p>
             <form onSubmit={saveCollection} className="mt-4 flex gap-2">
@@ -91,7 +91,7 @@ export default function AdminCombosPage() {
               {!loading && collections.length === 0 && <p className="text-sm text-[var(--muted)]">No collections yet.</p>}
             </div>
           </section>
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">Create a combo</h2>
             <form onSubmit={saveCombo} className="mt-4 space-y-4">
               <div><label className="label">Collection</label><select className="input" value={collectionId} onChange={e=>setCollectionId(e.target.value)} required><option value="">Choose a collection</option>{collections.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
@@ -108,7 +108,7 @@ export default function AdminCombosPage() {
             </form>
           </section>
         </div>
-        <section className="panel p-5">
+        <section className="panel min-w-0 max-w-full p-5">
           <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Saved combos</h2><button className="btn-secondary" onClick={()=>void load()}>Refresh</button></div>
           {loading ? <p className="mt-4 text-sm text-[var(--muted)]">Loading combos...</p> : collections.map(collection => {
             const rows = combos.filter(combo=>combo.collection_id===collection.id);

@@ -124,14 +124,14 @@ export default function AdminStoreStatusPage() {
       {msg && <div className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{msg}</div>}
       {err && <div className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{err}</div>}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <section className="panel p-5">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+        <section className="panel min-w-0 max-w-full p-5">
           {loading ? <p className="text-[var(--muted)]">Loading settings...</p> : (
-            <form onSubmit={save} className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={save} className="min-w-0 max-w-full space-y-5">
+              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="label">Operating mode</label>
-                  <select className="input" value={form.operating_mode} onChange={e=>set("operating_mode", e.target.value)}>
+                  <select className="input block w-full min-w-0 max-w-full box-border" value={form.operating_mode} onChange={e=>set("operating_mode", e.target.value)}>
                     <option value="schedule">Schedule</option>
                     <option value="override">Override</option>
                   </select>
@@ -148,12 +148,12 @@ export default function AdminStoreStatusPage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div><label className="label">Opening time</label><input className="input" type="time" value={form.opening_time} onChange={e=>set("opening_time", e.target.value)} required /></div>
+                <div><label className="label">Opening time</label><input className="input block w-full min-w-0 max-w-full box-border" type="time" value={form.opening_time} onChange={e=>set("opening_time", e.target.value)} required /></div>
                 <div><label className="label">Closing time</label><input className="input" type="time" value={form.closing_time} onChange={e=>set("closing_time", e.target.value)} required /></div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div><label className="label">Override start</label><input className="input" type="datetime-local" value={form.override_start} onChange={e=>set("override_start", e.target.value)} /></div>
+              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-3">
+                <div><label className="label">Override start</label><input className="input block w-full min-w-0 max-w-full box-border" type="datetime-local" value={form.override_start} onChange={e=>set("override_start", e.target.value)} /></div>
                 <div><label className="label">Override end</label><input className="input" type="datetime-local" value={form.override_end} onChange={e=>set("override_end", e.target.value)} /></div>
                 <div><label className="label">Override expiry (required for overrides)</label><input className="input" type="datetime-local" value={form.expires_at} onChange={e=>set("expires_at", e.target.value)} /></div>
               </div>
@@ -171,7 +171,7 @@ export default function AdminStoreStatusPage() {
           )}
         </section>
 
-        <section className="panel p-5">
+        <section className="panel min-w-0 max-w-full p-5">
           <h2 className="text-lg font-semibold">Current public status</h2>
           <p className="mt-2 text-sm text-[var(--muted)]">This is what the storefront uses.</p>
           <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--bg-elev-2)] p-4">

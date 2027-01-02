@@ -84,8 +84,8 @@ export default function AdminPromotionsPage() {
       {msg && <div className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{msg}</div>}
       {err && <div className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{err}</div>}
 
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-        <section className="panel p-5">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+        <section className="panel min-w-0 max-w-full p-5">
           <h2 className="text-lg font-semibold">{editing ? "Edit banner" : "Create banner"}</h2>
           <form onSubmit={save} className="mt-4 space-y-4">
             <div><label className="label">Title</label><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={120} /></div>
@@ -114,7 +114,7 @@ export default function AdminPromotionsPage() {
           </form>
         </section>
 
-        <section className="panel p-5">
+        <section className="panel min-w-0 max-w-full p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">Banners</h2>
             <button className="btn-secondary" onClick={load}>Refresh</button>
