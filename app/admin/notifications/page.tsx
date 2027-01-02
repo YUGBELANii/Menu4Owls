@@ -101,16 +101,16 @@ export default function AdminNotificationsPage() {
       {msg && <div className="mb-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-3 text-sm text-emerald-200">{msg}</div>}
       {err && <div className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{err}</div>}
 
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         <div className="space-y-6">
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">Admin device</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">Enable push notifications on this device for new order alerts.</p>
             <button className="btn-primary mt-4" onClick={enableDevice}>Enable notifications on this device</button>
             <p className="mt-3 text-sm text-[var(--muted)]">Active customer subscriptions: <span className="text-[var(--text)]">{summary?.subscriptions ?? "—"}</span></p>
           </section>
 
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">Automatic settings</h2>
             {loading ? <p className="mt-3 text-[var(--muted)]">Loading...</p> : (
               <div className="mt-4 space-y-3">
@@ -120,7 +120,7 @@ export default function AdminNotificationsPage() {
             )}
           </section>
 
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">Customer opt-in popup</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">Edit the heading and description shown when customers are asked to enable order notifications.</p>
             <div className="mt-4 space-y-3">
@@ -130,7 +130,7 @@ export default function AdminNotificationsPage() {
             </div>
           </section>
 
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">Send manual campaign</h2>
             <form onSubmit={sendCampaign} className="mt-4 space-y-3">
               <div><label className="label">Title</label><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={120} /></div>
@@ -143,7 +143,7 @@ export default function AdminNotificationsPage() {
         </div>
 
         <div className="space-y-6">
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Templates</h2><button className="btn-secondary" onClick={load}>Refresh</button></div>
             <div className="mt-4 space-y-4">
               {templates.map((t: any) => (
@@ -153,7 +153,7 @@ export default function AdminNotificationsPage() {
             </div>
           </section>
 
-          <section className="panel p-5">
+          <section className="panel min-w-0 max-w-full p-5">
             <h2 className="text-lg font-semibold">Recent campaigns</h2>
             <div className="mt-4 space-y-3">
               {campaigns.map((c: any) => (
