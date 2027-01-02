@@ -274,3 +274,32 @@ body { font-family: Inter, system-ui, -apple-system, sans-serif; min-height: 100
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* T2 mobile form containment: native iOS date/time controls can retain an
+   intrinsic minimum width inside narrow single-column form layouts. */
+.admin-page form > div,
+.admin-page form .grid > div,
+.admin-page form .space-y-5 > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-page input.input,
+.admin-page select.input,
+.admin-page textarea.input {
+  display: block;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+  max-width: 100% !important;
+  max-inline-size: 100% !important;
+}
+
+.admin-page input[type="date"],
+.admin-page input[type="time"],
+.admin-page input[type="datetime-local"] {
+  font-size: 16px;
+  padding-inline: 10px;
+}
