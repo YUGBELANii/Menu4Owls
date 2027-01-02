@@ -13,7 +13,7 @@ const initial: MetricState = { ordersTotal: null, pending: null, completed: null
 
 function Card({ label, value, note, href }: { label: string; value: string; note: string; href?: string }) {
   const inner = (
-    <div className="panel h-full p-4 sm:p-5">
+    <div className="panel box-border h-full min-w-0 max-w-full p-4 sm:p-5">
       <span className="text-[0.82rem] text-[var(--muted)]">{label}</span>
       <strong className="mt-2 block font-display text-2xl leading-tight text-[var(--text)] sm:text-[2rem] break-words">{value}</strong>
       <small className="mt-2 block text-xs leading-5 text-[var(--muted)]">{note}</small>
