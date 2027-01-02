@@ -46,7 +46,7 @@ export default function AdminFinancePage() {
       <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         <section className="panel min-w-0 max-w-full p-5">
           <h2 className="text-lg font-semibold">Filters</h2>
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 min-w-0 max-w-full space-y-4 pr-5">
             <div><label className="label">From (IST day)</label><input className="input block w-full min-w-0 max-w-full box-border" type="date" value={from} onChange={e=>setFrom(e.target.value)} /></div>
             <div><label className="label">To (IST day)</label><input className="input block w-full min-w-0 max-w-full box-border" type="date" value={to} onChange={e=>setTo(e.target.value)} /></div>
             <button className="btn-primary w-full" onClick={run}>Run report</button>
