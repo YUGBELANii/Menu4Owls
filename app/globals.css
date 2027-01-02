@@ -149,9 +149,15 @@ body { font-family: Inter, system-ui, -apple-system, sans-serif; min-height: 100
   max-width: 100%;
 }
 
-.admin-page .grid > *,
-.admin-page .flex > * {
+.admin-page .grid > * {
   min-width: 0;
+}
+
+/* Keep horizontally scrollable admin tabs as intrinsic-width items.
+   A global flex-child min-width reset makes their labels overlap. */
+.admin-page nav[aria-label="Admin sections"] > a {
+  flex: 0 0 auto;
+  min-width: max-content;
 }
 
 .admin-page h1,
@@ -179,10 +185,13 @@ body { font-family: Inter, system-ui, -apple-system, sans-serif; min-height: 100
 .admin-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .admin-page select,
 .admin-page textarea {
+  display: block;
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
+  min-inline-size: 0;
   max-width: 100%;
+  max-inline-size: 100%;
   font-size: 16px;
 }
 
