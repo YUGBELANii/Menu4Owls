@@ -278,11 +278,38 @@ body { font-family: Inter, system-ui, -apple-system, sans-serif; min-height: 100
 
 /* T2 mobile form containment: native iOS date/time controls can retain an
    intrinsic minimum width inside narrow single-column form layouts. */
+.admin-page .panel {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-page .panel > *,
+.admin-page .panel .grid > *,
+.admin-page .panel .flex > * {
+  min-width: 0;
+}
+
 .admin-page form > div,
 .admin-page form .grid > div,
 .admin-page form .space-y-5 > div {
   min-width: 0;
   max-width: 100%;
+}
+
+/* Give every panel form field a consistent inner right gutter. The field
+   wrapper, not the native control, owns the gutter so iOS intrinsic sizing
+   cannot push the control against or beyond the panel border. */
+.admin-page .panel div:has(> .input) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline-end: 12px;
+}
+
+.admin-page .panel form > .input,
+.admin-page .panel form > div > .input {
+  max-width: calc(100% - 12px) !important;
 }
 
 .admin-page input.input,
