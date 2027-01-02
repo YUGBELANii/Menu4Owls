@@ -158,7 +158,7 @@ export default function AdminOrdersPage() {
       {err && <div className="mb-4 rounded-xl border border-red-900/50 bg-red-950/20 p-3 text-sm text-red-200">{err}</div>}
 
       <div className="grid w-full min-w-0 max-w-full grid-cols-1 gap-4 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:gap-6">
-        <section className="panel w-full min-w-0 max-w-full p-3 sm:p-5">
+        <section className="panel box-border w-full min-w-0 max-w-full p-3 sm:p-5">
           <h2 className="text-lg font-semibold">Create manual order</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">For phone/WhatsApp orders taken by staff.</p>
           <form onSubmit={createManualOrder} className="mt-4 space-y-4">
@@ -202,7 +202,7 @@ export default function AdminOrdersPage() {
           </form>
         </section>
 
-        <section className="panel min-w-0 p-3 sm:p-5">
+        <section className="panel box-border min-w-0 max-w-full p-3 sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2"><h2 className="text-lg font-semibold">Recent orders</h2><span className="badge bg-white/5 text-[var(--muted)] ring-1 ring-[var(--line)]">{autoRefreshEnabled ? "Auto-refresh · 15s" : "Auto-refresh paused"}</span></div>
             <div className="flex flex-wrap items-center gap-2">
