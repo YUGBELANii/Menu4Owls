@@ -97,3 +97,15 @@ Additional changes:
 - Confirmed both Finance date inputs now have the same explicit sizing classes.
 
 Status: source changes committed; must be verified against the same iPhone viewport after the staging deployment completes. Do not merge until the fields are visually contained.
+
+
+## Third screenshot review — restore the inner panel gutter
+
+The latest Finance screenshot shows that the controls no longer extend beyond the card border, but they sit flush against the right edge instead of matching the panel's left/right inner spacing. This is still a visual defect.
+
+Correction:
+- Added an explicit right-side inner gutter to the Finance filter field stack.
+- Added the same inner gutter to the Store Status form so date/time controls do not sit against the panel edge.
+- Kept existing input sizing constraints and native control behavior; no data or business logic changed.
+
+This remains pending visual confirmation on the deployed iPhone preview. The target is symmetric panel padding, not merely preventing the input from crossing the outer border.
